@@ -35,6 +35,9 @@ export async function iceAktar(_onceki: Sonuc, form: FormData): Promise<Sonuc> {
     console.error("İçe aktarma:", sonuc.error.message);
     return { tamam: false, mesaj: "İçe aktarılamadı, hiçbir şey değişmedi." };
   }
+  // Dosyada görülen taslak artık Trendyol'dadır.
+  const yayin = await supabase.from("tasarimlar").update({ durum: "yayinda" }).eq("durum", "taslak").in("model_kodu", [...new Set(satirlar.map((s) => s.model_kodu))]);
+  if (yayin.error) return { tamam: false, mesaj: `${ozet} Ürünler aktarıldı ama taslaklar yayında yapılamadı; dosyaları tekrar aktarın.` };
   revalidatePath("/", "layout");
   return { tamam: true, mesaj: `${ozet} ${sonuc.data.yeni_varyant} yeni eklendi, ${sonuc.data.yenilenen} yenilendi.` };
 }

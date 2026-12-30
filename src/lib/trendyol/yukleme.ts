@@ -1,7 +1,9 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import * as XLSX from "xlsx";
 import { desi } from "../desi.ts";
+import { satisFiyati } from "../fiyat.ts";
 import { dosyaKoku } from "../mockup/yerlesim.ts";
+import { GORSEL_SAYISI } from "./linkler.ts";
 
 /** Yeni ürünlerin model kodu: büyük harf, rakam ve tire. Barkodun başı da budur (K-42). */
 export const modelKoduYap = (yazi: string) => dosyaKoku(yazi).toUpperCase();
@@ -54,6 +56,7 @@ export type YeniTasarim = {
   renk: string | null;
   baslik: string | null;
   aciklama: string | null;
+  /** Sırası görsel numarasıdır; boş metin o görselin linki yok demektir. */
   gorseller: string[];
   varyantlar: { barkod: string; istisna_fiyat: number | null; olcu: (Olcu & { fiyat: number | null }) | null }[];
 };
@@ -81,8 +84,10 @@ export function tasarimSatirlari(t: YeniTasarim, ortam: Ortam): { satirlar: Sati
   if (baslik.length > EN_UZUN_BASLIK) sorunlar.push(`Başlık ${baslik.length} karakter, en çok ${EN_UZUN_BASLIK} olabilir`);
   if (!t.tema || !secenekler["Tema / Stil"].includes(t.tema)) sorunlar.push("Tema seçilmemiş");
   if (!t.renk || !secenekler["Web Color"].includes(t.renk)) sorunlar.push("Renk seçilmemiş");
-  if (!t.gorseller.length) sorunlar.push("Görsel linkleri yok");
-  if (t.gorseller.length > 8 || t.gorseller.some((g) => !g.startsWith("https://"))) sorunlar.push("Görsel linkleri hatalı");
+  const linksiz = Array.from({ length: GORSEL_SAYISI }, (_, i) => i + 1).filter((n) => !t.gorseller[n - 1]);
+  if (linksiz.length === GORSEL_SAYISI) sorunlar.push("Görsel linkleri yok");
+  else if (linksiz.length) sorunlar.push(`Görsel linki yok: ${linksiz.join(", ")}`);
+  if (t.gorseller.length > GORSEL_SAYISI || t.gorseller.some((g) => g && !g.startsWith("https://"))) sorunlar.push("Görsel linkleri hatalı");
   if (!t.varyantlar.length) sorunlar.push("Ölçü yok; seriyi seçip kaydedin");
 
   const satirlar = t.varyantlar.flatMap((v): Satir[] => {
@@ -91,7 +96,7 @@ export function tasarimSatirlari(t: YeniTasarim, ortam: Ortam): { satirlar: Sati
       sorunlar.push(`${v.barkod}: ölçü Trendyol listesinde yok`);
       return [];
     }
-    const fiyat = v.istisna_fiyat ?? v.olcu.fiyat;
+    const fiyat = satisFiyati(v);
     if (!fiyat) {
       sorunlar.push(`${v.olcu.yukseklik}×${v.olcu.en}: fiyat girilmemiş`);
       return [];

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { oturumZorunlu } from "@/lib/oturum";
+import { satisFiyati } from "@/lib/fiyat";
 import { para } from "@/lib/sayi";
+import { LinkKutulari } from "../linkler/kutular";
 
 const durumlar: Record<string, string> = {
   taslak: "Taslak",
@@ -37,7 +39,7 @@ export default async function Urunler({ searchParams }: PageProps<"/urunler">) {
             <details key={t.id} className="px-4 py-3">
               <summary className="cursor-pointer text-sm">
                 <span className="font-medium">{t.model_kodu}</span> · {t.ad}
-                <span className="text-stone-500"> · {seri ? `${seri.ad} · ` : ""}{t.varyantlar.length} varyant · {t.gorseller.length} görsel linki · {durumlar[t.durum]}</span>
+                <span className="text-stone-500"> · {seri ? `${seri.ad} · ` : ""}{t.varyantlar.length} varyant · {t.gorseller.filter(Boolean).length} görsel linki · {durumlar[t.durum]}</span>
               </summary>
               <div className="overflow-x-auto">
                 <table className="mt-3 w-full text-left text-sm">
@@ -49,7 +51,7 @@ export default async function Urunler({ searchParams }: PageProps<"/urunler">) {
                         <tr key={v.id}>
                           <td className="py-1 pr-3">{v.barkod}</td>
                           <td className="pr-3">{v.boyut ?? "—"}</td>
-                          <td className="pr-3">{para(v.istisna_fiyat ?? olcu?.fiyat ?? null)}{v.istisna_fiyat !== null && " (istisna)"}</td>
+                          <td className="pr-3">{para(satisFiyati({ istisna_fiyat: v.istisna_fiyat, olcu }))}{v.istisna_fiyat !== null && " (istisna)"}</td>
                           <td className="pr-3">{para(v.trendyol_fiyat)}</td>
                           <td>{v.trendyol_stok}</td>
                         </tr>
@@ -58,6 +60,7 @@ export default async function Urunler({ searchParams }: PageProps<"/urunler">) {
                   </tbody>
                 </table>
               </div>
+              {t.durum !== "beklemede" && <div className="mt-4"><LinkKutulari id={t.id} gorseller={t.gorseller} /></div>}
             </details>
           );
         })}

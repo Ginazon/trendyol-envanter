@@ -100,7 +100,7 @@ En önemli aşama (K-27). Baskı dosyası kısmı (2b) kapsamdan çıktı (K-39)
 
 **Bitti ölçütü:** İki kanvas tasarımı yeni barkodlarla yayında, eskileri silinmiş; sistemden inen bir yeni ürün dosyası (en az 3 tasarım) ve bir stok ve fiyat dosyası Trendyol'da hatasız kabul edilmiş.
 
-> Durum (30.12.2026): Başladı (K-41). Yeni ürün ekleme, barkod, başlık ve açıklama şablonu, yeni ürün yükleme dosyası yazıldı; Trendyol'da kabulü denenmedi. Kalanlar: stok ve fiyat, satışa kapatma ve silme dosyaları, karşılaştırma, etiket ve kullanım talimatı görseli, yüklenen taslağın "yayında" durumuna geçmesi.
+> Durum (30.12.2026): Başladı (K-41). Yeni ürün ekleme, barkod, başlık ve açıklama şablonu, yeni ürün yükleme dosyası, stok ve fiyat, satışa kapatma, silme dosyaları ve karşılaştırma yazıldı; dosyaların Trendyol'da kabulü denenmedi. Kalanlar: etiket ve kullanım talimatı görseli, iki tasarımın yeniden listelenmesi, yayındaki ürünün görselini toplu güncelleme (Trendyol'un hangi dosyayı kabul ettiği panelde görülünce).
 
 > Bu aşama doğrulanana kadar eski "Canvas tablo Trendyol fiyatları" sayfası yedek olarak kullanılmaya devam eder.
 

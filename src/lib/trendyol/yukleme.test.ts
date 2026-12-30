@@ -48,6 +48,13 @@ test("dosya şablonun bütün sütunlarıyla geri okunur", () => {
   assert.deepEqual([a[11], a[38]], ["TR", "TR"]);
 });
 
+test("tek görsel linki değişince Excel'de yalnızca o sütun değişir, boş link bildirilir", () => {
+  const satir = (gorseller: string[]) => tasarimSatirlari({ ...tasarim, gorseller }, ortam);
+  const [eski, yeni] = [satir(tasarim.gorseller).satirlar[0], satir(tasarim.gorseller.with(2, "https://cdn.dsmcdn.com/gercek.jpg")).satirlar[0]];
+  assert.deepEqual(Object.keys(yeni).filter((k) => yeni[k] !== eski[k]), ["Görsel 3"]);
+  assert.deepEqual(satir(tasarim.gorseller.with(2, "")).sorunlar, ["Görsel linki yok: 3"]);
+});
+
 test("eksik tasarım ve hatalı sabit bilgi bildirilir", () => {
   const { sorunlar } = tasarimSatirlari({ ...tasarim, ad: "Çok ".repeat(20), tema: "Yok", gorseller: [], varyantlar: [{ barkod: "X", istisna_fiyat: null, olcu: { ...olcu, fiyat: null } }] }, ortam);
   assert.match(sorunlar.join("|"), /^Başlık \d+ karakter.*Tema.*Görsel linkleri yok.*30×45: fiyat girilmemiş$/);

@@ -26,8 +26,8 @@ export type Olcu = { yukseklik: number; en: number };
 
 export class DosyaHatasi extends Error {}
 
-const FIYAT = "Trendyol Satış Fiyatı (TSF) (KDV Dahil)";
-const STOK = "Ürün Stok Adedi";
+export const FIYAT = "Trendyol Satış Fiyatı (TSF) (KDV Dahil)";
+export const STOK = "Ürün Stok Adedi";
 
 function kayitlar(veri: Uint8Array, dosya: string, zorunlu: string[]): Kayit[] {
   let tablo: (string | number | null)[][];

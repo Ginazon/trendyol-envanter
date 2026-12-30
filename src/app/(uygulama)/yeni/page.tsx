@@ -4,6 +4,7 @@ import { para } from "@/lib/sayi";
 import { ortamAl, type Taslak, taslaklariAl } from "@/lib/trendyol/sablon";
 import { baslikYaz, EN_UZUN_BASLIK, EN_UZUN_MODEL, sabitSorunlari, tasarimSatirlari } from "@/lib/trendyol/yukleme";
 import { Form } from "../form";
+import { LinkKutulari } from "../linkler/kutular";
 import { tasarimKaydet } from "./islemler";
 
 const alan = "mt-1 block w-full rounded border border-stone-300 bg-white px-2 py-1.5";
@@ -57,7 +58,7 @@ export default async function YeniUrun() {
     <>
       <h1 className="text-xl font-semibold">Yeni ürün</h1>
       <p className="mt-1 max-w-3xl text-sm text-stone-600">
-        Tasarımı ekleyin; ölçüler, fiyatlar ve barkodlar seriden gelir. Görsel linklerini <Link href="/linkler" className="underline">Görsel linkleri</Link> sayfasından yapıştırın. Eksiği kalmayan tasarımlar tek Excel dosyasında iner.
+        Tasarımı ekleyin; ölçüler, fiyatlar ve barkodlar seriden gelir. Görsel linklerini tasarımın altındaki kutulara yapıştırın. Eksiği kalmayan tasarımlar tek Excel dosyasında iner.
       </p>
       {sabitEksik.length > 0 && (
         <p role="alert" className="mt-4 rounded-md bg-amber-50 p-3 text-sm"><Link href="/ayarlar" className="underline">Sabit bilgiler</Link> düzeltilmeden dosya inmez: {sabitEksik.join(", ")}.</p>
@@ -82,7 +83,7 @@ export default async function YeniUrun() {
             <input key={String(sorunlar.length > 0)} type="checkbox" name="id" value={t.id} form="indir" aria-label={`${t.model_kodu} seç`} disabled={sorunlar.length > 0} defaultChecked={!sorunlar.length} className="mt-1" />
             <details className="min-w-0 flex-1">
               <summary className="cursor-pointer">
-                <span className="font-medium">{t.model_kodu}</span> · {t.varyantlar.length} ölçü · {t.gorseller.length} görsel linki
+                <span className="font-medium">{t.model_kodu}</span> · {t.varyantlar.length} ölçü · {t.gorseller.filter(Boolean).length} görsel linki
                 <span className="mt-0.5 block text-stone-600">{baslik} ({baslik.length}/{EN_UZUN_BASLIK})</span>
                 {sorunlar.length ? <span className="mt-0.5 block text-amber-700">Eksik: {sorunlar.join(", ")}</span> : <span className="mt-0.5 block text-green-700">Dosyaya hazır</span>}
               </summary>
@@ -99,7 +100,10 @@ export default async function YeniUrun() {
                   <p className="mt-2 text-stone-600">{satirlar[0]["Ürün Açıklaması"]}</p>
                 </div>
               )}
-              <div className="mt-4">
+              <h3 className="mt-4 mb-2 font-medium">Görsel linkleri</h3>
+              <LinkKutulari id={t.id} gorseller={t.gorseller} />
+              <h3 className="mt-6 mb-2 font-medium">Tasarım bilgileri</h3>
+              <div>
                 <Form islem={tasarimKaydet} dugmeler={[{ ad: "Kaydet", deger: "kaydet" }, { ad: "Taslağı sil", deger: "sil", onay: `${t.model_kodu} silinsin mi? Görsel linkleri de silinir.` }]}>{alanlar(t)}</Form>
               </div>
             </details>
