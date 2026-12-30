@@ -56,6 +56,8 @@ Her aşama, bitti ölçütleri sağlanmadan kapanmaz ve sonraki aşamaya geçilm
 
 **Bitti ölçütü:** Canlı Vercel adresinde iki farklı bilgisayardan giriş yapılabiliyor, giriş yapmadan hiçbir sayfa açılmıyor, günlük görev çalışıyor.
 
+> Durum (30.12.2026): Kurulum canlıda. İki kontrol açık: iki farklı bilgisayardan giriş ve günlük görevin kendiliğinden çalışması. Aşama 1 bunlar beklenmeden başladı (K-33).
+
 ### Aşama 1 — Veri ve içe aktarma
 - Veritabanı tabloları: tasarımlar, seriler, ölçüler, varyantlar, ayarlar, sabit bilgiler (üretici, adres, KEP, kullanım talimatı, paket görseli linkleri), kargo tarifesi, dosya geçmişi.
 - Ölçüler, maliyetler ve ölçü fiyatlarının eski fiyat sayfasından aktarılması. Her ölçüde tek maliyet tutarı.
@@ -64,6 +66,8 @@ Her aşama, bitti ölçütleri sağlanmadan kapanmaz ve sonraki aşamaya geçilm
 - **Tam yedek indir / geri yükle:** bütün veriler tek dosya olarak (K-22).
 
 **Bitti ölçütü:** 327 satırın tamamı içeri alınmış; 16 kanvas ve 311 beklemede satır dosyalarla tutuyor; maliyet ve fiyatlar ekrandan değiştirilebiliyor; alınan yedek boş bir veritabanına geri yüklenip aynı sonuç görülüyor.
+
+> Durum (30.12.2026): Tamamlandı. Dosyalar canlı veritabanına aktarıldı; satır sayıları ve yedeğin boş veritabanına geri yüklenmesi gerçek dosyalarla geçici bir veritabanında doğrulandı. 1:2 ve 3:4 fiyatları 3:2 serisinin yayındaki fiyatlarını veren formülle hesaplandı, gözden geçirilecek.
 
 ### Aşama 2 — Tasarım stüdyosu
 En önemli aşama (K-27). İki parçada yapılır: önce mockup, sonra baskı dosyası.

@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { oturumZorunlu } from "@/lib/oturum";
+import { para } from "@/lib/sayi";
+
+const durumlar: Record<string, string> = {
+  taslak: "Taslak",
+  yayinda: "Yayında",
+  yeniden_listelenecek: "Yeniden listelenecek",
+  beklemede: "Beklemede",
+};
+
+export default async function Urunler({ searchParams }: PageProps<"/urunler">) {
+  const { durum } = await searchParams;
+  const secili = typeof durum === "string" && durum in durumlar ? durum : null;
+  const { supabase } = await oturumZorunlu();
+  let sorgu = supabase
+    .from("tasarimlar")
+    .select("id, model_kodu, ad, durum, seriler(ad), varyantlar(id, barkod, boyut, istisna_fiyat, trendyol_fiyat, trendyol_stok, olculer(fiyat))")
+    .order("durum", { ascending: false }).order("model_kodu");
+  if (secili) sorgu = sorgu.eq("durum", secili);
+  const { data, error } = await sorgu;
+
+  return (
+    <>
+      <h1 className="text-xl font-semibold">Ürünler</h1>
+      <nav className="mt-3 flex flex-wrap gap-3 text-sm">
+        {[[null, "Hepsi"] as const, ...Object.entries(durumlar)].map(([d, ad]) => (
+          <Link key={ad} href={d ? `/urunler?durum=${d}` : "/urunler"} className={d === secili ? "font-medium underline" : "text-stone-600"}>{ad}</Link>
+        ))}
+      </nav>
+      {error && <p role="alert" className="mt-4 text-sm text-red-700">Ürünler okunamadı.</p>}
+      {data && <p className="mt-4 text-sm text-stone-600">{data.length} tasarım, {data.reduce((t, x) => t + x.varyantlar.length, 0)} varyant</p>}
+      <div className="mt-2 divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
+        {data?.map((t) => {
+          const seri = t.seriler as unknown as { ad: string } | null;
+          return (
+            <details key={t.id} className="px-4 py-3">
+              <summary className="cursor-pointer text-sm">
+                <span className="font-medium">{t.model_kodu}</span> · {t.ad}
+                <span className="text-stone-500"> · {seri ? `${seri.ad} · ` : ""}{t.varyantlar.length} varyant · {durumlar[t.durum]}</span>
+              </summary>
+              <div className="overflow-x-auto">
+                <table className="mt-3 w-full text-left text-sm">
+                  <thead className="text-stone-500"><tr><th className="font-normal">Barkod</th><th className="font-normal">Boyut</th><th className="font-normal">Sistem fiyatı</th><th className="font-normal">Trendyol fiyatı</th><th className="font-normal">Stok</th></tr></thead>
+                  <tbody>
+                    {t.varyantlar.toSorted((a, b) => (a.trendyol_fiyat ?? 0) - (b.trendyol_fiyat ?? 0)).map((v) => {
+                      const olcu = v.olculer as unknown as { fiyat: number | null } | null;
+                      return (
+                        <tr key={v.id}>
+                          <td className="py-1 pr-3">{v.barkod}</td>
+                          <td className="pr-3">{v.boyut ?? "—"}</td>
+                          <td className="pr-3">{para(v.istisna_fiyat ?? olcu?.fiyat ?? null)}{v.istisna_fiyat !== null && " (istisna)"}</td>
+                          <td className="pr-3">{para(v.trendyol_fiyat)}</td>
+                          <td>{v.trendyol_stok}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    </>
+  );
+}
