@@ -35,7 +35,7 @@ export function Form({ islem, dugmeler, children }: {
         ))}
         {bekliyor && <span className="text-sm text-stone-500">Çalışıyor…</span>}
         {!bekliyor && sonuc && (
-          <p role="status" className={`text-sm ${sonuc.tamam ? "text-green-700" : "text-red-700"}`}>{sonuc.mesaj}</p>
+          <p role="status" className={`whitespace-pre-line text-sm ${sonuc.tamam ? "text-green-700" : "text-red-700"}`}>{sonuc.mesaj}</p>
         )}
       </div>
     </form>

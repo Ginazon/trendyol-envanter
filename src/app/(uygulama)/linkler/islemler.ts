@@ -1,0 +1,38 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { oturumZorunlu } from "@/lib/oturum";
+import { linkleriEslestir } from "@/lib/trendyol/linkler";
+import type { Sonuc } from "../form";
+
+export async function linkleriKaydet(_onceki: Sonuc, form: FormData): Promise<Sonuc> {
+  const { supabase } = await oturumZorunlu();
+  const { data: tasarimlar, error } = await supabase.from("tasarimlar").select("model_kodu, ad, durum, gorseller").neq("durum", "beklemede");
+  if (error) return { tamam: false, mesaj: "Tasarımlar okunamadı, kaydedilmedi." };
+
+  const { tam, sorunlar } = linkleriEslestir(String(form.get("linkler") ?? ""), tasarimlar.map((t) => t.model_kodu));
+  if (!tam.length && !sorunlar.length) return { tamam: false, mesaj: "Metinde link bulunamadı." };
+
+  const satirlar = tam.map(({ kok, modelKodu, gorseller }) => {
+    const mevcut = tasarimlar.find((t) => t.model_kodu === modelKodu);
+    const kayit = mevcut
+      ? { model_kodu: mevcut.model_kodu, ad: mevcut.ad, durum: mevcut.durum, gorseller }
+      : { model_kodu: kok, ad: kok, durum: "taslak", gorseller };
+    const not = !mevcut ? "sistemde yok, taslak olarak eklenir" : mevcut.gorseller.length ? `kayıtlı ${mevcut.gorseller.length} linkin yerine geçer` : "kayıtlı linki yok";
+    return { kayit, ozet: `✓ ${kayit.model_kodu}: 8 görsel (${not})` };
+  });
+  const ayrinti = [...satirlar.map((s) => s.ozet), ...sorunlar.map((s) => `✗ ${s}`)].join("\n");
+  const sonuc = (mesaj: string) => ({ tamam: !sorunlar.length, mesaj: `${mesaj}\n${ayrinti}` });
+
+  if (form.get("islem") !== "kaydet") return sonuc("Henüz kaydedilmedi.");
+  if (!satirlar.length) return sonuc("Kaydedilecek tam takım yok.");
+
+  // Tek istek: ya hepsi yazılır ya hiçbiri.
+  const kayit = await supabase.from("tasarimlar").upsert(satirlar.map((s) => s.kayit), { onConflict: "model_kodu" });
+  if (kayit.error) {
+    console.error("Link kaydı:", kayit.error.message);
+    return { tamam: false, mesaj: "Kaydedilemedi, hiçbir şey değişmedi." };
+  }
+  revalidatePath("/", "layout");
+  return sonuc(`${satirlar.length} tasarımın linkleri kaydedildi.`);
+}

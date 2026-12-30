@@ -8,7 +8,7 @@ Bu dosya projenin kapsamını ve sırasını belirler. Burada yazmayan bir iş y
 
 Trendyol'daki kanvas tablo işini tek bir web uygulamasından yürütmek. Önem sırasıyla:
 
-1. **Tasarım ve görsel:** Elinizdeki resimlerden 8 ürün görselini (mockup) yapay zekâ destekli olarak ve baskı dosyalarını sistem içinde hızla hazırlamak. Kanvasta satışı en çok görsel belirliyor, ürün yüklemeyi en çok bu hızlandırıyor.
+1. **Tasarım ve görsel:** Elinizdeki resimlerden 8 ürün görselini (mockup) yapay zekâ destekli olarak hızla hazırlamak. Kanvasta satışı en çok görsel belirliyor, ürün yüklemeyi en çok bu hızlandırıyor.
 2. **Hızlı listeleme:** İlk ay onlarca tasarımı Trendyol'a yüklemek.
 3. **Ölçü bazında fiyat:** Fiyatları ölçüye göre yönetip bütün tasarımlara tek Excel'le uygulamak.
 4. **Doğru kâr:** Kargo tarifesi, komisyon ve vergilerle gerçek kârı görmek; kâr hedefinin altına düşenleri yakalamak.
@@ -18,7 +18,8 @@ Trendyol'daki kanvas tablo işini tek bir web uygulamasından yürütmek. Önem 
 
 - Trendyol API bağlantısı. Trendyol ile tüm alışveriş Excel dosyasıyla yapılır.
 - Muhasebe, fatura, sipariş ve kargo takibi.
-- Baskı dosyalarının ve mockupların sistemde saklanması. İkisi de bilgisayara iner; sistemde yalnızca Trendyol görsel linkleri tutulur (K-26, K-31).
+- Baskı dosyası hazırlama; CorelDRAW'da elle yapılır (K-39).
+- Mockupların sistemde saklanması. Bilgisayara iner; sistemde yalnızca Trendyol görsel linkleri tutulur (K-26, K-31).
 - Yapay zekâ ile yeni tablo deseni üretimi. Desenler elinizdeki resimlerdir (K-31).
 - Gerçek stok sayımı. Stok sanaldır, üretim siparişe göre birkaç saatte yapılır.
 - Çok kullanıcı ve yetki yönetimi. Tek kullanıcı vardır.
@@ -31,12 +32,12 @@ Trendyol'daki kanvas tablo işini tek bir web uygulamasından yürütmek. Önem 
 - Next.js (TypeScript), Vercel'in ücretsiz planında yayın, kod GitHub'da (herkese açık depo, K-32).
 - Supabase: veritabanı ve giriş (tek kullanıcı, e-posta ve şifre, yeni kayıt kapalı).
 - Supabase ücretsiz planda bir hafta kullanılmayan projeyi duraklatıyor; Vercel'in günlük otomatik görevi projeyi her gün kısaca uyandırır (K-22).
-- Mockup ve baskı dosyası işlemleri tarayıcıda yapılır; büyük dosyalar Vercel'den geçmez.
+- Kırpma, ölçü rehberi ve ZIP tarayıcıda hazırlanır; Gemini'ye resmin küçültülmüş hali sunucu üzerinden gider.
 - Yapay zekâ: mockup sahneleri için bir görsel sağlayıcısı (Google Gemini, K-34), metin için Anthropic API (Claude). Anahtarlar yalnızca Vercel'de gizli değişken olarak durur.
 
 ## Ana kavramlar
 
-- **Tasarım:** Bir tablo deseni, örneğin Yıldızlı Gece. Model kodu, adı, serisi, tema, renk, başlık, açıklama, kaynak görsel, baskı dosyaları ve 8 görsel linki vardır.
+- **Tasarım:** Bir tablo deseni, örneğin Yıldızlı Gece. Model kodu, adı, serisi, tema, renk, başlık, açıklama, kaynak görsel ve 8 görsel linki vardır.
 - **Kaynak görsel:** Desenin en yüksek çözünürlüklü hali: elinizdeki resim; telif süresi dolmuş bir eser veya sizin tasarımınız.
 - **Seri:** Ölçülerin oranı: 3:2, 1:2, 3:4.
 - **Ölçü:** Bir serideki ebat (yükseklik × en). Maliyeti ve **satış fiyatı** ölçü düzeyinde tanımlanır; paket desisi hesaplanır.
@@ -70,7 +71,7 @@ Her aşama, bitti ölçütleri sağlanmadan kapanmaz ve sonraki aşamaya geçilm
 > Durum (30.12.2026): Tamamlandı. Dosyalar canlı veritabanına aktarıldı; satır sayıları ve yedeğin boş veritabanına geri yüklenmesi gerçek dosyalarla geçici bir veritabanında doğrulandı. 1:2 ve 3:4 fiyatları 3:2 serisinin yayındaki fiyatlarını veren formülle hesaplandı, gözden geçirilecek.
 
 ### Aşama 2 — Tasarım stüdyosu
-En önemli aşama (K-27). İki parçada yapılır: önce mockup, sonra baskı dosyası.
+En önemli aşama (K-27). Baskı dosyası kısmı (2b) kapsamdan çıktı (K-39).
 
 **2a — Yapay zekâ ile mockup üretimi**
 - Görsel sağlayıcısı: Google Gemini API, `gemini-nano-banana-3` (K-34).
@@ -81,13 +82,9 @@ En önemli aşama (K-27). İki parçada yapılır: önce mockup, sonra baskı do
 - Tek tıkla tasarım başına 8 görsel; birden çok tasarım için toplu üretim. Çıktı 1200×1800 JPG, ZIP olarak bilgisayara iner ve orada saklanır; dosya adları tasarımın model koduyla benzersiz (ör. modelkodu_1.jpg … modelkodu_8.jpg). Görseller bütün ölçülerde ortak olduğu için barkod yerine model kodu kullanılır.
 - Link yapıştırma yardımcısı: Görselleri Trendyol'a siz yüklersiniz. Görsel Kütüphanesi'nden alınan linkler bir kutuya herhangi bir sırayla toplu yapıştırılır. Kütüphane linki dosya adını koruduğu için (…/tugra1.jpeg) sistem her linki dosya adından doğru tasarıma ve görsel sırasına kendisi yerleştirir; eşleşmeyen link uyarı verir (K-29).
 
-**2b — Baskı dosyası**
-- Her ölçü için baskı dosyası: ölçünün oranında, baskı çözünürlüğünde, **kenar sarma payıyla** (kasanın 3 cm'lik kenarı ve arkaya katlanan pay). Kenar için seçenekler: desen devam eder, aynalanır veya düz renk.
-- Çözünürlük kontrolü: kaynak görsel bir ölçü için yetersizse uyarı verilir; gerekirse yapay zekâ ile büyütme (upscale).
+**Bitti ölçütü:** Yıldızlı Gece ve Süleyman Şah için 8'er görsel sistemden çıkmış, Trendyol Görsel Kütüphanesi'ne yüklenmiş ve linkleri sisteme kaydedilmiş.
 
-**Bitti ölçütü:** Yıldızlı Gece ve Süleyman Şah için 8'er görsel ve 8 ölçünün baskı dosyaları sistemden çıkmış; baskı dosyalarından en az biri gerçekten basılıp kasaya gerilmiş ve kenarları doğru oturmuş.
-
-> 2b başlamadan netleşecekler: baskıcının istediği dosya biçimi (dpi, JPG / TIFF / PDF, renk profili) ve kenar payının cm olarak tam ölçüsü (açık sorulara bakın).
+> Durum (30.12.2026): Mockup üretimi (tek tek ve toplu) ve link yapıştırma ekranı yazıldı. Bitti ölçütündeki gerçek yükleme ve link kaydı ertelendi, açık iş (K-40).
 
 ### Aşama 3 — Yeni ürün ve Trendyol Excel dosyaları
 - Hızlı yeni ürün ekleme: tasarım stüdyosunda hazırlanan tasarım seçilir; seri, tema, renk ve görsel linkleri girilir; ölçüler seriden otomatik gelir. Onlarca tasarım art arda eklenebilmeli.
@@ -159,7 +156,6 @@ Satış fiyatı **P** (KDV dahil), KDV %20, komisyon oranı **c**, iade oranı *
 
 ## Açık sorular
 
-- **Baskı:** Baskıyı kendiniz mi yapıyorsunuz, baskıcıya mı veriyorsunuz? İstenen dosya biçimi (dpi, JPG / TIFF / PDF, renk profili) ve kenar sarma payı kaç cm? (Aşama 2b öncesi)
 - **Linkler:** Kütüphaneye çoklu yükleme var, linkler tek tek kopyalanıyor; yapıştırma kutusu tek tek ve art arda yapıştırmaya göre tasarlanır.
 - **Telif:** Yüklenen resimlerde telifli eser, marka ve karakter kullanılmaz; ünlü eserlerde yalnızca telif süresi dolmuş olanlar (K-28).
 - Komisyonun KDV'li fiyattan hesaplandığı; bir siparişin hakediş detayıyla doğrulanacak (Aşama 4).

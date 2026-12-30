@@ -4,12 +4,16 @@ import { zipSync } from "fflate";
 import { useEffect, useRef, useState } from "react";
 import type { Tur } from "@/lib/gemini/odalar";
 import { jpg, kucult, olcuGorseli, urldenGorsel } from "@/lib/mockup/ciz";
-import { dosyaKoku, enYakinSeri, kirp, type Olcu } from "@/lib/mockup/yerlesim";
+import { dosyaKoku, enYakinSeri, kirp, type Kirpma, type Olcu } from "@/lib/mockup/yerlesim";
 
 type Kare = { durum: "bos" | "sirada" | "uretiliyor" } | { durum: "hazir"; url: string; blob: Blob } | { durum: "hata"; mesaj: string };
-type Is = { ad: string; tur: Tur | "olcu" };
+type Seri = { ad: string; olculer: Olcu[] };
+/** Büyük resimler bellekte açık tutulmaz: dosya saklanır, ekranda küçük önizleme kullanılır. */
+type Tablo = { id: string; dosya: File; en: number; boy: number; onizleme: ImageBitmap; model: string; seriNo: number; kirpma: Kirpma; kareler: Kare[] };
+type Is = { tablo: Tablo; no: number; yeniden: boolean };
+type Hazirlik = Promise<{ desen: HTMLCanvasElement; kucuk: Blob }>;
 
-const ISLER: Is[] = [
+const ISLER: { ad: string; tur: Tur | "olcu" }[] = [
   { ad: "Ana görsel (salon)", tur: "salon" },
   { ad: "Genç odası", tur: "genc" },
   { ad: "Yatak odası", tur: "yatak" },
@@ -21,9 +25,16 @@ const ISLER: Is[] = [
 ];
 const FIYAT_2K = 0.0504;
 const FIYAT_1K = 0.0336;
+const ISCI = 3;
+const HATA_SINIRI = 3;
 const dolar = (n: number) => `${n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
 const alan = "mt-1 block w-full rounded border border-stone-300 bg-white px-2 py-1.5";
-const bosKareler = (): Kare[] => ISLER.map(() => ({ durum: "bos" }));
+const ikincil = "rounded-md border border-stone-300 px-3 py-2 font-medium hover:bg-stone-100 disabled:opacity-50";
+
+const orani = ({ olculer: [o] }: Seri) => o.en / o.yukseklik;
+const basladi = (t: Tablo) => t.kareler.some((k) => k.durum !== "bos");
+const tamam = (t: Tablo) => t.kareler.every((k) => k.durum === "hazir");
+const eksikler = (t: Tablo) => t.kareler.flatMap((k, i) => (k.durum === "bos" || k.durum === "hata" ? [i] : []));
 
 async function hataOku(yanit: Response) {
   const veri = await yanit.json().catch(() => null);
@@ -36,92 +47,128 @@ async function kanepeliOda(yeni: boolean) {
   return urldenGorsel((await yanit.json()).url);
 }
 
-export function Studyo({ seriler, modeller, kanepeVar: ilkKanepe, hazir }: { seriler: { ad: string; olculer: Olcu[] }[]; modeller: string[]; kanepeVar: boolean; hazir: boolean }) {
-  const [model, setModel] = useState("");
-  const [seriNo, setSeriNo] = useState(0);
-  const [resim, setResim] = useState<ImageBitmap | null>(null);
-  const [kirpma, setKirpma] = useState({ x: 0.5, y: 0.5, yakinlik: 1 });
-  const [kareler, setKareler] = useState<Kare[]>(bosKareler);
+async function tabloAc(dosya: File, seriler: Seri[]): Promise<Tablo> {
+  const g = await createImageBitmap(dosya);
+  const onizleme = await createImageBitmap(g, { resizeWidth: Math.min(900, g.width), resizeQuality: "high" });
+  const { width: en, height: boy } = g;
+  g.close();
+  return {
+    id: crypto.randomUUID(), dosya, en, boy, onizleme,
+    model: dosya.name.replace(/\.[^.]+$/, ""),
+    seriNo: enYakinSeri(en / boy, seriler),
+    kirpma: { x: 0.5, y: 0.5, yakinlik: 1 },
+    kareler: ISLER.map(() => ({ durum: "bos" })),
+  };
+}
+
+async function hazirla(t: Tablo, oran: number): Hazirlik {
+  const g = await createImageBitmap(t.dosya);
+  const p = kirp(g.width, g.height, oran, t.kirpma);
+  const olcek = Math.min(1, 3600 / p.en);
+  const desen = document.createElement("canvas");
+  desen.width = Math.round(p.en * olcek);
+  desen.height = Math.round(p.boy * olcek);
+  const ctx = desen.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(g, p.x, p.y, p.en, p.boy, 0, 0, desen.width, desen.height);
+  g.close();
+  return { desen, kucuk: await kucult(desen) };
+}
+
+async function zipIndir(tablolar: Tablo[], ad: string) {
+  const dosyalar = await Promise.all(
+    tablolar.flatMap((t) => t.kareler.flatMap((k, i) => (k.durum === "hazir" ? [k.blob.arrayBuffer().then((b) => [`${dosyaKoku(t.model)}_${i + 1}.jpg`, new Uint8Array(b)] as const)] : []))),
+  );
+  const url = URL.createObjectURL(new Blob([zipSync(Object.fromEntries(dosyalar), { level: 0 })], { type: "application/zip" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${ad}.zip`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export function Studyo({ seriler, modeller, kanepeVar: ilkKanepe, hazir }: { seriler: Seri[]; modeller: string[]; kanepeVar: boolean; hazir: boolean }) {
+  const [tablolar, setTablolar] = useState<Tablo[]>([]);
   const [kanepeVar, setKanepeVar] = useState(ilkKanepe);
   const [mesaj, setMesaj] = useState<string | null>(null);
-  const onizleme = useRef<HTMLCanvasElement>(null);
+  const kuyruk = useRef<Is[]>([]);
+  const isciSayisi = useRef(0);
+  const ardArdaHata = useRef(0);
+  const hazirliklar = useRef(new Map<string, Hazirlik>());
+  // Tek kanepeli oda bütün tasarımlarda ortaktır; aynı anda iki kez üretilip ücret yazmasın.
+  const kanepe = useRef<Promise<ImageBitmap> | null>(null);
 
-  const { ad: seri, olculer } = seriler[seriNo];
-  const olcu = olculer[Math.min(4, olculer.length - 1)];
-  const oran = olcu.en / olcu.yukseklik;
-  const parca = resim && kirp(resim.width, resim.height, oran, kirpma);
-  const kok = dosyaKoku(model);
-  const hazirSayisi = kareler.filter((k) => k.durum === "hazir").length;
-  const calisiyor = kareler.some((k) => k.durum === "sirada" || k.durum === "uretiliyor");
-  const basladi = kareler.some((k) => k.durum !== "bos");
-
-  useEffect(() => {
-    const c = onizleme.current;
-    if (!c || !resim) return;
-    const p = kirp(resim.width, resim.height, oran, kirpma);
-    c.width = 900;
-    c.height = Math.round(900 / oran);
-    c.getContext("2d")!.drawImage(resim, p.x, p.y, p.en, p.boy, 0, 0, c.width, c.height);
-  }, [resim, oran, kirpma, basladi]);
+  const kokler = tablolar.map((t) => dosyaKoku(t.model));
+  const adHatasi = kokler.some((k) => !k) ? "Her tasarımın model kodu olmalı." : new Set(kokler).size < kokler.length ? "İki tasarımın model kodu aynı; dosya adları karışmasın diye birini değiştirin." : null;
+  const calisiyor = tablolar.some((t) => t.kareler.some((k) => k.durum === "sirada" || k.durum === "uretiliyor"));
+  const hazirSayisi = tablolar.reduce((n, t) => n + t.kareler.filter((k) => k.durum === "hazir").length, 0);
+  const tamamlar = tablolar.filter(tamam);
+  const kalanlar = tablolar.flatMap((t) => eksikler(t).map((no): Is => ({ tablo: t, no, yeniden: false })));
+  const olcuUcreti = !kanepeVar && kalanlar.some((k) => ISLER[k.no].tur === "olcu") ? FIYAT_1K : 0;
+  const toplam = kalanlar.filter((k) => ISLER[k.no].tur !== "olcu").length * FIYAT_2K + olcuUcreti;
+  const gorselVar = tablolar.some(basladi);
 
   // Üretilenler yalnızca bu sayfada durur; yanlışlıkla kapatılırsa ücret boşa gider.
   useEffect(() => {
-    if (!basladi) return;
+    if (!gorselVar) return;
     const uyar = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", uyar);
     return () => window.removeEventListener("beforeunload", uyar);
-  }, [basladi]);
+  }, [gorselVar]);
 
-  const kareYaz = (i: number, kare: Kare) =>
-    setKareler((liste) => {
-      const eski = liste[i];
-      if (eski.durum === "hazir") URL.revokeObjectURL(eski.url);
-      return liste.with(i, kare);
-    });
+  const degistir = (id: string, yama: Partial<Tablo>) => setTablolar((liste) => liste.map((t) => (t.id === id ? { ...t, ...yama } : t)));
+  const kareYaz = (id: string, no: number, kare: Kare) =>
+    setTablolar((liste) => liste.map((t) => (t.id === id ? { ...t, kareler: t.kareler.with(no, kare) } : t)));
 
-  /** Resim veya kırpma değişince eski görseller geçersizdir. */
-  function sifirla() {
-    if (hazirSayisi && !confirm("Hazırlanan görseller silinecek. Devam edilsin mi?")) return false;
-    kareler.forEach((k) => k.durum === "hazir" && URL.revokeObjectURL(k.url));
-    setKareler(bosKareler());
+  async function resimSec(girdi: HTMLInputElement) {
+    const dosyalar = [...(girdi.files ?? [])];
+    girdi.value = "";
     setMesaj(null);
-    return true;
+    const acilmayan: string[] = [];
+    // Sırayla açılır: büyük resimler aynı anda belleği doldurmasın.
+    for (const dosya of dosyalar) {
+      try {
+        const tablo = await tabloAc(dosya, seriler);
+        setTablolar((liste) => [...liste, tablo]);
+      } catch {
+        acilmayan.push(dosya.name);
+      }
+    }
+    if (acilmayan.length) setMesaj(`Açılamadı, JPG veya PNG seçin: ${acilmayan.join(", ")}`);
   }
 
-  async function tabloSec(girdi: HTMLInputElement) {
-    const dosya = girdi.files?.[0];
-    girdi.value = "";
-    if (!dosya || !sifirla()) return;
+  function kaldir(t: Tablo) {
+    if (basladi(t) && !confirm(`${t.model}: hazırlanan görseller silinecek. Devam edilsin mi?`)) return;
+    t.kareler.forEach((k) => k.durum === "hazir" && URL.revokeObjectURL(k.url));
+    setTablolar((liste) => liste.filter((x) => x.id !== t.id));
+  }
+
+  function hazirlikAl(t: Tablo) {
+    let h = hazirliklar.current.get(t.id);
+    if (!h) hazirliklar.current.set(t.id, (h = hazirla(t, orani(seriler[t.seriNo]))));
+    return h;
+  }
+
+  async function kanepeAl(yeni: boolean) {
+    if (yeni || !kanepe.current) kanepe.current = kanepeliOda(yeni);
+    const istek = kanepe.current;
     try {
-      const g = await createImageBitmap(dosya);
-      setResim(g);
-      setSeriNo(enYakinSeri(g.width / g.height, seriler));
-      setKirpma({ x: 0.5, y: 0.5, yakinlik: 1 });
-      setModel(dosya.name.replace(/\.[^.]+$/, ""));
-    } catch {
-      setMesaj("Resim açılamadı; JPG veya PNG seçin.");
+      return await istek;
+    } catch (hata) {
+      if (kanepe.current === istek) kanepe.current = null;
+      throw hata;
     }
   }
 
-  function kirpilmis() {
-    if (!resim || !parca) throw new Error("Önce tablo resmini seçin.");
-    const desen = document.createElement("canvas");
-    const olcek = Math.min(1, 3600 / parca.en);
-    desen.width = Math.round(parca.en * olcek);
-    desen.height = Math.round(parca.boy * olcek);
-    const ctx = desen.getContext("2d")!;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(resim, parca.x, parca.y, parca.en, parca.boy, 0, 0, desen.width, desen.height);
-    return desen;
-  }
-
-  async function kareUret(i: number, desen: HTMLCanvasElement, kucuk: Blob, yeniden: boolean) {
-    const { tur } = ISLER[i];
-    kareYaz(i, { durum: "uretiliyor" });
+  async function kareUret({ tablo: t, no, yeniden }: Is) {
+    const { tur } = ISLER[no];
+    const seri = seriler[t.seriNo];
+    kareYaz(t.id, no, { durum: "uretiliyor" });
     try {
+      const { desen, kucuk } = await hazirlikAl(t);
       let blob: Blob;
       if (tur === "olcu") {
-        const tuval = olcuGorseli(await kanepeliOda(yeniden), desen, olculer);
+        const tuval = olcuGorseli(await kanepeAl(yeniden), desen, seri.olculer);
         setKanepeVar(true);
         if (!tuval) throw new Error("Kanepenin ölçüsü okunamadı; yeniden üretin.");
         blob = await jpg(tuval);
@@ -129,120 +176,175 @@ export function Studyo({ seriler, modeller, kanepeVar: ilkKanepe, hazir }: { ser
         const form = new FormData();
         form.set("resim", kucuk, "tablo.jpg");
         form.set("tur", tur);
-        form.set("seri", seri);
+        form.set("seri", seri.ad);
         const yanit = await fetch("/mockup/uret", { method: "POST", body: form });
         if (!yanit.ok) throw await hataOku(yanit);
         blob = await yanit.blob();
       }
-      kareYaz(i, { durum: "hazir", blob, url: URL.createObjectURL(blob) });
+      kareYaz(t.id, no, { durum: "hazir", blob, url: URL.createObjectURL(blob) });
       return true;
     } catch (hata) {
-      kareYaz(i, { durum: "hata", mesaj: hata instanceof Error ? hata.message : "Üretilemedi." });
+      kareYaz(t.id, no, { durum: "hata", mesaj: hata instanceof Error ? hata.message : "Üretilemedi." });
       return false;
     }
   }
 
-  async function uret(sira: number[], yeniden = false) {
-    setMesaj(null);
-    const desen = kirpilmis();
-    const kucuk = await kucult(desen);
-    const kalan = [...sira];
-    kalan.forEach((i) => kareYaz(i, { durum: "sirada" }));
-    const isci = async () => {
-      for (let i = kalan.shift(); i !== undefined; i = kalan.shift()) {
-        if (await kareUret(i, desen, kucuk, yeniden)) continue;
-        // Hata olursa sıradaki ücretli istekler başlatılmaz.
-        kalan.splice(0).forEach((n) => kareYaz(n, { durum: "bos" }));
+  const kuyruguBosalt = () => kuyruk.current.splice(0).forEach((i) => kareYaz(i.tablo.id, i.no, { durum: "bos" }));
+
+  async function isci() {
+    isciSayisi.current++;
+    for (let is = kuyruk.current.shift(); is; is = kuyruk.current.shift()) {
+      const oldu = await kareUret(is);
+      const { id } = is.tablo;
+      if (!kuyruk.current.some((k) => k.tablo.id === id)) hazirliklar.current.delete(id);
+      ardArdaHata.current = oldu ? 0 : ardArdaHata.current + 1;
+      if (ardArdaHata.current >= HATA_SINIRI && kuyruk.current.length) {
+        // Bakiye veya anahtar sorunu olabilir; kalan ücretli istekler başlatılmaz.
+        kuyruguBosalt();
+        setMesaj(`Art arda ${HATA_SINIRI} hata oldu, üretim durduruldu. Sorunu giderip kalanları tamamlayın.`);
       }
-    };
-    await Promise.all([isci(), isci(), isci()]);
+    }
+    isciSayisi.current--;
   }
 
-  async function indir() {
-    const dosyalar = await Promise.all(kareler.flatMap((k, i) => (k.durum === "hazir" ? [k.blob.arrayBuffer().then((b) => [`${kok}_${i + 1}.jpg`, new Uint8Array(b)] as const)] : [])));
-    const url = URL.createObjectURL(new Blob([zipSync(Object.fromEntries(dosyalar), { level: 0 })], { type: "application/zip" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${kok}.zip`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  function sirayaAl(isler: Is[]) {
+    setMesaj(null);
+    ardArdaHata.current = 0;
+    for (const { tablo, no } of isler) {
+      const eski = tablo.kareler[no];
+      if (eski.durum === "hazir") URL.revokeObjectURL(eski.url);
+      kareYaz(tablo.id, no, { durum: "sirada" });
+    }
+    kuyruk.current.push(...isler);
+    for (let n = Math.min(ISCI - isciSayisi.current, isler.length); n > 0; n--) void isci();
   }
 
-  const eksikler = kareler.flatMap((k, i) => (k.durum === "hazir" ? [] : [i]));
-  const ucret = (i: number, yeniden: boolean) => (ISLER[i].tur !== "olcu" ? FIYAT_2K : yeniden || !kanepeVar ? FIYAT_1K : 0);
-  const toplam = eksikler.reduce((t, i) => t + ucret(i, false), 0);
-  const kaydirici = (ad: string, anahtar: keyof typeof kirpma, min: number, max: number) => (
+  function hepsiniUret() {
+    const adet = new Set(kalanlar.map((k) => k.tablo.id)).size;
+    if (adet > 1 && !confirm(`${adet} tasarım, ${kalanlar.length} görsel, yaklaşık ${dolar(toplam)}. Üretim başlasın mı?`)) return;
+    sirayaAl(kalanlar);
+  }
+
+  return (
+    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[17rem_1fr]">
+      <div className="space-y-4 rounded-md border border-stone-200 bg-white p-4 text-sm lg:sticky lg:top-4">
+        <label className="block font-medium">Tablo resimleri
+          <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full font-normal" onChange={(e) => resimSec(e.currentTarget)} />
+        </label>
+        <p className="text-stone-500">Birden çok resim seçebilirsiniz. Dosya adı model kodu olur.</p>
+        {!hazir && <p className="text-amber-700">GEMINI_API_KEY tanımlanmalı.</p>}
+        {tablolar.length > 0 && <p>{tablolar.length} tasarım, {hazirSayisi} / {tablolar.length * 8} görsel hazır</p>}
+        {kalanlar.length > 0 && (
+          <div>
+            <button onClick={hepsiniUret} disabled={!hazir || adHatasi !== null} className="w-full rounded-md bg-stone-900 px-3 py-2 font-medium text-white hover:bg-stone-700 disabled:opacity-50">
+              {gorselVar ? `Eksik ${kalanlar.length} görseli hazırla` : `${kalanlar.length} görseli hazırla`}
+            </button>
+            <p className="mt-1 text-stone-500">Yaklaşık {dolar(toplam)}.</p>
+          </div>
+        )}
+        {calisiyor && <button onClick={kuyruguBosalt} className={`w-full ${ikincil}`}>Durdur (başlayanlar tamamlanır)</button>}
+        {tamamlar.length > 1 && (
+          <button onClick={() => zipIndir(tamamlar, "mockuplar")} disabled={adHatasi !== null} className={`w-full ${ikincil}`}>Tamamlanan {tamamlar.length} tasarımı indir</button>
+        )}
+        {adHatasi && <p className="text-amber-700">{adHatasi}</p>}
+        {mesaj && <p role="alert" className="text-red-700">{mesaj}</p>}
+        <datalist id="modeller">{modeller.map((m) => <option key={m} value={m} />)}</datalist>
+      </div>
+      <div className="space-y-6">
+        {!tablolar.length && <p className="text-sm text-stone-500">Seçtiğiniz resimler burada görünür.</p>}
+        {tablolar.map((t) => (
+          <TabloKarti
+            key={t.id} tablo={t} seriler={seriler} hazir={hazir}
+            degistir={(yama) => degistir(t.id, yama)}
+            kaldir={() => kaldir(t)}
+            uret={(no) => sirayaAl([{ tablo: t, no, yeniden: true }])}
+            indir={() => zipIndir([t], dosyaKoku(t.model))}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TabloKarti({ tablo: t, seriler, hazir, degistir, kaldir, uret, indir }: {
+  tablo: Tablo; seriler: Seri[]; hazir: boolean;
+  degistir: (yama: Partial<Tablo>) => void; kaldir: () => void; uret: (no: number) => void; indir: () => void;
+}) {
+  const tuval = useRef<HTMLCanvasElement>(null);
+  const oran = orani(seriler[t.seriNo]);
+  const parca = kirp(t.en, t.boy, oran, t.kirpma);
+  const basladiMi = basladi(t);
+  const mesgul = t.kareler.some((k) => k.durum === "sirada" || k.durum === "uretiliyor");
+
+  useEffect(() => {
+    const c = tuval.current;
+    if (!c) return;
+    const p = kirp(t.onizleme.width, t.onizleme.height, oran, t.kirpma);
+    c.width = 900;
+    c.height = Math.round(900 / oran);
+    c.getContext("2d")!.drawImage(t.onizleme, p.x, p.y, p.en, p.boy, 0, 0, c.width, c.height);
+  }, [t.onizleme, t.kirpma, oran]);
+
+  const kaydirici = (ad: string, anahtar: keyof Kirpma, min: number, max: number) => (
     <label className="block">{ad}
-      <input type="range" min={min} max={max} step={0.01} value={kirpma[anahtar]} className="w-full" onChange={(e) => setKirpma({ ...kirpma, [anahtar]: Number(e.target.value) })} />
+      <input type="range" min={min} max={max} step={0.01} value={t.kirpma[anahtar]} className="w-full" onChange={(e) => degistir({ kirpma: { ...t.kirpma, [anahtar]: Number(e.target.value) } })} />
     </label>
   );
 
   return (
-    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[20rem_1fr]">
-      <fieldset disabled={calisiyor} className="space-y-4 rounded-md border border-stone-200 bg-white p-4 text-sm">
-        <label className="block font-medium">Tablo resmi
-          <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full font-normal" onChange={(e) => tabloSec(e.currentTarget)} />
-        </label>
-        <label className="block">Model kodu (dosya adlarında kullanılır)
-          <input list="modeller" value={model} onChange={(e) => setModel(e.target.value)} className={alan} />
-          <datalist id="modeller">{modeller.map((m) => <option key={m} value={m} />)}</datalist>
-        </label>
-        {resim && !basladi && (
-          <details>
-            <summary className="cursor-pointer text-stone-600">Kırpma ve seri ({seri})</summary>
-            <div className="mt-3 space-y-3">
-              <label className="block">Seri
-                <select value={seriNo} onChange={(e) => setSeriNo(Number(e.target.value))} className={alan}>
-                  {seriler.map((s, i) => <option key={s.ad} value={i}>{s.ad}</option>)}
-                </select>
-              </label>
-              {kaydirici("Yakınlık", "yakinlik", 1, 3)}
-              {kaydirici("Yatay konum", "x", 0, 1)}
-              {kaydirici("Dikey konum", "y", 0, 1)}
-            </div>
-          </details>
-        )}
-        {parca && parca.en < 1200 && <p className="text-amber-700">Resmin çözünürlüğü düşük ({Math.round(parca.en)} × {Math.round(parca.boy)}); görseller bulanık olabilir.</p>}
-        {!hazir && <p className="text-amber-700">GEMINI_API_KEY tanımlanmalı.</p>}
-        {eksikler.length > 0 && (
-          <>
-            <button onClick={() => uret(eksikler)} disabled={!resim || !kok || !hazir} className="w-full rounded-md bg-stone-900 px-3 py-2 font-medium text-white hover:bg-stone-700 disabled:opacity-50">
-              {calisiyor ? `Hazırlanıyor: ${hazirSayisi} / 8` : basladi ? `Eksik ${eksikler.length} görseli tamamla` : "8 görseli hazırla"}
-            </button>
-            {!calisiyor && <p className="text-stone-500">Yaklaşık {dolar(toplam)}.</p>}
-          </>
-        )}
-        <button onClick={indir} disabled={hazirSayisi < 8 || !kok} className="w-full rounded-md border border-stone-300 px-3 py-2 font-medium hover:bg-stone-100 disabled:opacity-50">ZIP indir (8 görsel)</button>
-        {mesaj && <p role="alert" className="text-red-700">{mesaj}</p>}
-      </fieldset>
-      {!basladi ? (
-        resim ? <canvas ref={onizleme} aria-label="Kırpma önizlemesi" className="w-full max-w-xl rounded border border-stone-200" /> : <p className="text-sm text-stone-500">Resminiz burada görünür.</p>
-      ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {kareler.map((k, i) => (
-            <section key={ISLER[i].tur} className="text-xs text-stone-600">
+    <section className="rounded-md border border-stone-200 bg-white p-4 text-sm">
+      <div className="flex flex-wrap items-start gap-4">
+        <canvas ref={tuval} aria-label={`${t.model} kırpma önizlemesi`} className="w-40 rounded border border-stone-200" />
+        <div className="min-w-48 flex-1 space-y-3">
+          <label className="block">Model kodu (dosya adlarında kullanılır)
+            <input list="modeller" value={t.model} onChange={(e) => degistir({ model: e.target.value })} className={alan} />
+          </label>
+          {!basladiMi && (
+            <details>
+              <summary className="cursor-pointer text-stone-600">Kırpma ve seri ({seriler[t.seriNo].ad})</summary>
+              <div className="mt-3 space-y-3">
+                <label className="block">Seri
+                  <select value={t.seriNo} onChange={(e) => degistir({ seriNo: Number(e.target.value) })} className={alan}>
+                    {seriler.map((s, i) => <option key={s.ad} value={i}>{s.ad}</option>)}
+                  </select>
+                </label>
+                {kaydirici("Yakınlık", "yakinlik", 1, 3)}
+                {kaydirici("Yatay konum", "x", 0, 1)}
+                {kaydirici("Dikey konum", "y", 0, 1)}
+              </div>
+            </details>
+          )}
+          {parca.en < 1200 && <p className="text-amber-700">Resmin çözünürlüğü düşük ({Math.round(parca.en)} × {Math.round(parca.boy)}); görseller bulanık olabilir.</p>}
+        </div>
+        <div className="flex gap-2">
+          <button onClick={indir} disabled={!tamam(t) || !dosyaKoku(t.model)} className={ikincil}>ZIP indir</button>
+          <button onClick={kaldir} disabled={mesgul} className={ikincil}>Kaldır</button>
+        </div>
+      </div>
+      {basladiMi && (
+        <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {t.kareler.map((k, i) => (
+            <div key={ISLER[i].tur} className="text-xs text-stone-600">
               {k.durum === "hazir" ? (
                 <a href={k.url} target="_blank">
                   {/* eslint-disable-next-line @next/next/no-img-element -- tarayıcıdaki görsel */}
-                  <img src={k.url} alt={ISLER[i].ad} className="aspect-[2/3] w-full rounded border border-stone-200" />
+                  <img src={k.url} alt={`${t.model}: ${ISLER[i].ad}`} className="aspect-[2/3] w-full rounded border border-stone-200" />
                 </a>
               ) : (
                 <div className={`flex aspect-[2/3] items-center justify-center rounded border border-stone-200 bg-stone-100 p-3 text-center ${k.durum === "uretiliyor" ? "animate-pulse" : ""} ${k.durum === "hata" ? "text-red-700" : ""}`}>
                   {k.durum === "uretiliyor" ? "Üretiliyor…" : k.durum === "sirada" ? "Sırada" : k.durum === "hata" ? k.mesaj : "Hazır değil"}
                 </div>
               )}
-              <div className="mt-1 flex items-center justify-between gap-2">
-                <span>{i + 1}. {ISLER[i].ad}</span>
-                {(k.durum === "hazir" || k.durum === "hata") && (
-                  <button disabled={calisiyor} onClick={() => uret([i], true)} className="rounded border border-stone-300 px-2 py-1 hover:bg-stone-100 disabled:opacity-50">
-                    Yeniden üret ({dolar(ucret(i, true))})
-                  </button>
-                )}
-              </div>
-            </section>
+              <p className="mt-1">{i + 1}. {ISLER[i].ad}</p>
+              {(k.durum === "hazir" || k.durum === "hata") && (
+                <button disabled={!hazir} onClick={() => uret(i)} className="mt-1 rounded border border-stone-300 px-2 py-1 hover:bg-stone-100 disabled:opacity-50">
+                  Yeniden üret ({dolar(ISLER[i].tur === "olcu" ? FIYAT_1K : FIYAT_2K)})
+                </button>
+              )}
+            </div>
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }

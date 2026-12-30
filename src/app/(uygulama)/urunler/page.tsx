@@ -15,7 +15,7 @@ export default async function Urunler({ searchParams }: PageProps<"/urunler">) {
   const { supabase } = await oturumZorunlu();
   let sorgu = supabase
     .from("tasarimlar")
-    .select("id, model_kodu, ad, durum, seriler(ad), varyantlar(id, barkod, boyut, istisna_fiyat, trendyol_fiyat, trendyol_stok, olculer(fiyat))")
+    .select("id, model_kodu, ad, durum, gorseller, seriler(ad), varyantlar(id, barkod, boyut, istisna_fiyat, trendyol_fiyat, trendyol_stok, olculer(fiyat))")
     .order("durum", { ascending: false }).order("model_kodu");
   if (secili) sorgu = sorgu.eq("durum", secili);
   const { data, error } = await sorgu;
@@ -37,7 +37,7 @@ export default async function Urunler({ searchParams }: PageProps<"/urunler">) {
             <details key={t.id} className="px-4 py-3">
               <summary className="cursor-pointer text-sm">
                 <span className="font-medium">{t.model_kodu}</span> · {t.ad}
-                <span className="text-stone-500"> · {seri ? `${seri.ad} · ` : ""}{t.varyantlar.length} varyant · {durumlar[t.durum]}</span>
+                <span className="text-stone-500"> · {seri ? `${seri.ad} · ` : ""}{t.varyantlar.length} varyant · {t.gorseller.length} görsel linki · {durumlar[t.durum]}</span>
               </summary>
               <div className="overflow-x-auto">
                 <table className="mt-3 w-full text-left text-sm">
