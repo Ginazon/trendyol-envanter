@@ -1,0 +1,168 @@
+# Woodretro Trendyol Envanter Sistemi — Yol Haritası
+
+Son güncelleme: 30.12.2026
+
+Bu dosya projenin kapsamını ve sırasını belirler. Burada yazmayan bir iş yapılmaz; yeni fikirler en alttaki **Sonra** listesine eklenir. Kararların gerekçeleri [KARARLAR.md](KARARLAR.md) dosyasındadır.
+
+## Amaç
+
+Trendyol'daki kanvas tablo işini tek bir web uygulamasından yürütmek. Önem sırasıyla:
+
+1. **Tasarım ve görsel:** Elinizdeki resimlerden 8 ürün görselini (mockup) yapay zekâ destekli olarak ve baskı dosyalarını sistem içinde hızla hazırlamak. Kanvasta satışı en çok görsel belirliyor, ürün yüklemeyi en çok bu hızlandırıyor.
+2. **Hızlı listeleme:** İlk ay onlarca tasarımı Trendyol'a yüklemek.
+3. **Ölçü bazında fiyat:** Fiyatları ölçüye göre yönetip bütün tasarımlara tek Excel'le uygulamak.
+4. **Doğru kâr:** Kargo tarifesi, komisyon ve vergilerle gerçek kârı görmek; kâr hedefinin altına düşenleri yakalamak.
+5. **Kampanya kontrolü:** Trendyol tekliflerinin kâr mı zarar mı ettiğini hızla görmek.
+
+## Kapsam dışı (yapılmayacaklar)
+
+- Trendyol API bağlantısı. Trendyol ile tüm alışveriş Excel dosyasıyla yapılır.
+- Muhasebe, fatura, sipariş ve kargo takibi.
+- Baskı dosyalarının ve mockupların sistemde saklanması. İkisi de bilgisayara iner; sistemde yalnızca Trendyol görsel linkleri tutulur (K-26, K-31).
+- Yapay zekâ ile yeni tablo deseni üretimi. Desenler elinizdeki resimlerdir (K-31).
+- Gerçek stok sayımı. Stok sanaldır, üretim siparişe göre birkaç saatte yapılır.
+- Çok kullanıcı ve yetki yönetimi. Tek kullanıcı vardır.
+- Diğer pazaryerleri.
+- Maliyetin otomatik hesaplanması. Maliyetler ölçü başına elle girilir.
+- Kampanya bitince fiyatı eski haline döndürme. Trendyol bunu kendisi yapıyor (K-20).
+
+## Teknik çerçeve
+
+- Next.js (TypeScript), Vercel'in ücretsiz planında yayın, kod GitHub'da (herkese açık depo, K-32).
+- Supabase: veritabanı ve giriş (tek kullanıcı, e-posta ve şifre, yeni kayıt kapalı).
+- Supabase ücretsiz planda bir hafta kullanılmayan projeyi duraklatıyor; Vercel'in günlük otomatik görevi projeyi her gün kısaca uyandırır (K-22).
+- Mockup ve baskı dosyası işlemleri tarayıcıda yapılır; büyük dosyalar Vercel'den geçmez.
+- Yapay zekâ: mockup sahneleri için bir görsel sağlayıcısı (Aşama 2a'nın başında seçilir), metin için Anthropic API (Claude). Anahtarlar yalnızca Vercel'de gizli değişken olarak durur.
+
+## Ana kavramlar
+
+- **Tasarım:** Bir tablo deseni, örneğin Yıldızlı Gece. Model kodu, adı, serisi, tema, renk, başlık, açıklama, kaynak görsel, baskı dosyaları ve 8 görsel linki vardır.
+- **Kaynak görsel:** Desenin en yüksek çözünürlüklü hali: elinizdeki resim; telif süresi dolmuş bir eser veya sizin tasarımınız.
+- **Seri:** Ölçülerin oranı: 3:2, 1:2, 3:4.
+- **Ölçü:** Bir serideki ebat (yükseklik × en). Maliyeti ve **satış fiyatı** ölçü düzeyinde tanımlanır; paket desisi hesaplanır.
+- **Varyant:** Tasarım × ölçü. Barkodu, sanal stoku ve satış durumu vardır. Fiyatı ölçüden gelir; gerekirse tek varyant için istisna fiyat verilebilir (K-21).
+- **Mockup:** Trendyol'a yüklenen 1200×1800 ürün görseli. Tasarım başına 8 adet.
+- **Teklif:** Trendyol'un bir varyant için önerdiği fiyat ve komisyon oranı. Bir varyantta 4-5 teklif olabilir.
+
+## Aşamalar
+
+Her aşama, bitti ölçütleri sağlanmadan kapanmaz ve sonraki aşamaya geçilmez.
+
+### Aşama 0 — Kurulum
+- GitHub'da depo (herkese açık, K-32), Next.js projesi, Supabase projesi, Vercel bağlantısı.
+- Giriş ekranı (tek kullanıcı), yeni kayıt kapalı.
+- Supabase'i uyanık tutan günlük otomatik görev.
+- `referans belgeleri/` klasörü depoya girmez.
+
+**Bitti ölçütü:** Canlı Vercel adresinde iki farklı bilgisayardan giriş yapılabiliyor, giriş yapmadan hiçbir sayfa açılmıyor, günlük görev çalışıyor.
+
+### Aşama 1 — Veri ve içe aktarma
+- Veritabanı tabloları: tasarımlar, seriler, ölçüler, varyantlar, ayarlar, sabit bilgiler (üretici, adres, KEP, kullanım talimatı, paket görseli linkleri), kargo tarifesi, dosya geçmişi.
+- Ölçüler, maliyetler ve ölçü fiyatlarının eski fiyat sayfasından aktarılması. Her ölçüde tek maliyet tutarı.
+- Kargo tarifesinin aktarılması: yalnızca Trendyol Express (TEX) ve Aras sütunları (5 Ekim 2026, KDV hariç).
+- Trendyol "Stok & Fiyat" ve "Ürün listesi" dosyalarının içe aktarılması. İki kanvas tasarımı (TugraSüleymanSah, StaryNight) **yeniden listelenecek**, eski MDF ürünleri **beklemede** işaretli gelir. Beklemedekiler siz karar verene kadar Trendyol'da kalır (K-25).
+- **Tam yedek indir / geri yükle:** bütün veriler tek dosya olarak (K-22).
+
+**Bitti ölçütü:** 327 satırın tamamı içeri alınmış; 16 kanvas ve 311 beklemede satır dosyalarla tutuyor; maliyet ve fiyatlar ekrandan değiştirilebiliyor; alınan yedek boş bir veritabanına geri yüklenip aynı sonuç görülüyor.
+
+### Aşama 2 — Tasarım stüdyosu
+En önemli aşama (K-27). İki parçada yapılır: önce mockup, sonra baskı dosyası.
+
+**2a — Yapay zekâ ile mockup üretimi**
+- Görsel sağlayıcısı bu aşamanın başında fiyat, kalite ve büyütme desteğine bakılarak seçilir.
+- Elinizdeki resim (kaynak görsel) yüklenir; seçilen serinin oranına göre kırpma alanı ekranda ayarlanır.
+- Oda sahnelerini yapay zekâ üretir: boş duvarlı salon, yatak odası, çalışma odası, antre. Beğenilen sahneler kütüphanede saklanır ve başka tasarımlarda yeniden kullanılır. Her sahnede duvar alanı ve "1 cm kaç piksel" ölçeği bir kez işaretlenir.
+- Tablo, seçilen ölçüye göre doğru büyüklükte, gölgesi ve 3 cm kalınlığıyla sahneye yerleştirilir. Desen hiç değişmez.
+- Kodla çizilen görseller: ana görsel (düz zeminde), ölçü rehberi (bütün ölçüler aynı ölçekte, tablonun kendisiyle) ve kalınlık / köşe görseli (kendi tablonuzun gerçek fotoğrafı üzerinde).
+- Tek tıkla tasarım başına 8 görsel; birden çok tasarım için toplu üretim. Çıktı 1200×1800 JPG, ZIP olarak bilgisayara iner ve orada saklanır; dosya adları tasarımın model koduyla benzersiz (ör. modelkodu_1.jpg … modelkodu_8.jpg). Görseller bütün ölçülerde ortak olduğu için barkod yerine model kodu kullanılır.
+- Link yapıştırma yardımcısı: Görselleri Trendyol'a siz yüklersiniz. Görsel Kütüphanesi'nden alınan linkler bir kutuya herhangi bir sırayla toplu yapıştırılır. Kütüphane linki dosya adını koruduğu için (…/tugra1.jpeg) sistem her linki dosya adından doğru tasarıma ve görsel sırasına kendisi yerleştirir; eşleşmeyen link uyarı verir (K-29).
+
+**2b — Baskı dosyası**
+- Her ölçü için baskı dosyası: ölçünün oranında, baskı çözünürlüğünde, **kenar sarma payıyla** (kasanın 3 cm'lik kenarı ve arkaya katlanan pay). Kenar için seçenekler: desen devam eder, aynalanır veya düz renk.
+- Çözünürlük kontrolü: kaynak görsel bir ölçü için yetersizse uyarı verilir; gerekirse yapay zekâ ile büyütme (upscale).
+
+**Bitti ölçütü:** Yıldızlı Gece ve Süleyman Şah için 8'er görsel ve 8 ölçünün baskı dosyaları sistemden çıkmış; baskı dosyalarından en az biri gerçekten basılıp kasaya gerilmiş ve kenarları doğru oturmuş.
+
+> 2b başlamadan netleşecekler: baskıcının istediği dosya biçimi (dpi, JPG / TIFF / PDF, renk profili) ve kenar payının cm olarak tam ölçüsü (açık sorulara bakın).
+
+### Aşama 3 — Yeni ürün ve Trendyol Excel dosyaları
+- Hızlı yeni ürün ekleme: tasarım stüdyosunda hazırlanan tasarım seçilir; seri, tema, renk ve görsel linkleri girilir; ölçüler seriden otomatik gelir. Onlarca tasarım art arda eklenebilmeli.
+- Barkodlar Türkçe harf içermeyen sabit düzenle otomatik üretilir (K-05).
+- Başlık ve açıklama şablonla otomatik yazılır. Başlıkta ölçü geçmez, kanıtlanamayan ifade kullanılmaz. Şablon ayarlardan düzenlenir (K-23).
+- Yeni ürün yükleme dosyası: mevcut şablondaki bütün alanlar, açılır menü değerleri ve sabit bilgiler dahil; birden çok tasarım tek dosyada.
+- Stok ve fiyat güncelleme dosyası: yalnızca değişen varyantlar. Bir ölçünün fiyatı değişince o ölçüdeki bütün varyantlar tek dosyaya girer. Fiyatlar bu aşamada ölçü fiyat listesinden gelir; kâr hesabı Aşama 4'te eklenir.
+- Satışa kapatma (stok 0) ve silme dosyaları.
+- Karşılaştırma: Trendyol'dan indirilen güncel Stok & Fiyat dosyası yüklenince sistemle farklar listelenir.
+- Xprinter etiketi (PDF) ve kullanım talimatı görseli, eski sayfadaki gibi.
+- İki kanvas tasarımının yeniden listelenmesi (K-24): eski varyantlar satışa kapatılır, yeniler yüklenir, onaylanınca eskiler silinir. Trendyol yeni yüklemeyi "aynı ürün" diye reddederse önce eskiler silinir.
+- İndirilen her dosya geçmişe kaydedilir.
+
+**Bitti ölçütü:** İki kanvas tasarımı yeni barkodlarla yayında, eskileri silinmiş; sistemden inen bir yeni ürün dosyası (en az 3 tasarım) ve bir stok ve fiyat dosyası Trendyol'da hatasız kabul edilmiş.
+
+> Bu aşama doğrulanana kadar eski "Canvas tablo Trendyol fiyatları" sayfası yedek olarak kullanılmaya devam eder.
+
+### Aşama 4 — Fiyat motoru
+- Tek bir hesap fonksiyonu (formül aşağıda). Ölçü veya varyant bazında elle kargo ve komisyon değiştirilebilir.
+- Desi: (yükseklik + 2) × (en + 2) × 5 ÷ 3000, yukarı yuvarlanır. Paket her yönden 1 cm baloncuklu naylon ve karton payı alır; 5 cm = 3 cm kasa + 2 cm pay (K-18).
+- Kargo: varsayılan firma ayardan seçilir (TEX veya Aras); ölçü tablosunda iki firmanın ücreti yan yana görünür.
+- İade payı: ayarlarda "beklenen iade oranı %", başlangıçta %0 (K-19).
+- Her ölçü ve varyantta: satış fiyatı, net kâr, kâr oranı, **başa baş fiyatı** ve asgari kâr ayarına göre **asgari kabul fiyatı**.
+- **Kâr hedefinin altında** uyarı listesi: maliyet, tarife, komisyon veya fiyat değişince hedefin altına düşen ölçü ve varyantlar ana sayfada listelenir.
+- Hesap fonksiyonu için otomatik testler.
+
+**Bitti ölçütü:** Seçilen 5 ölçünün kârı elle yapılan hesapla kuruşu kuruşuna aynı; bir maliyet değiştirildiğinde etkilenen ölçüler uyarı listesinde görünüyor; bir siparişin hakediş detayı formülle karşılaştırılmış.
+
+#### Fiyat ve kâr formülü (K-14, K-17, K-19)
+
+Satış fiyatı **P** (KDV dahil), KDV %20, komisyon oranı **c**, iade oranı **i**:
+
+| Kalem | Hesap |
+|---|---|
+| Net satış (KDV hariç) | P ÷ 1,20 |
+| Komisyon gideri (KDV hariç) | P × c ÷ 1,20 |
+| Kargo gideri | Tarifedeki fiyat (zaten KDV hariç) |
+| Hizmet bedeli (KDV hariç) | Hizmet bedeli ÷ 1,20 |
+| Maliyet | Girilen tutar, olduğu gibi (KDV ayrımı yapılmaz) |
+| İade payı | i × kargo × 2 (gidiş ve dönüş kargosu) |
+| **Net kâr (vergi öncesi)** | Net satış − komisyon − kargo − hizmet bedeli − maliyet − iade payı |
+| Stopaj (%1) | P ÷ 1,20 × %1. Kârdan düşülmez; ayrıca gösterilir |
+| Hesaba geçen tutar | P − P × c − kargo × 1,20 − hizmet bedeli − stopaj |
+
+- Satıştaki KDV'yi devlete siz ödersiniz. Faturalı giderler yalnızca Trendyol komisyonu, hizmet bedeli ve kargo sayılır, bunların KDV'si indirilir. Maliyette KDV ayrımı yapılmaz; faturalı alımlardan indirilen KDV ek kâr olarak kalır.
+- Stopaj gelir vergisinin peşin ödenmesidir; beyannamede ödenecek vergiden düşülür. Bu yüzden kârdan düşülmez, ama hesaba geçen parayı azalttığı için ayrıca gösterilir.
+- Net kâr gelir vergisinden önceki kârdır.
+- Doğrulanacak varsayım: komisyon KDV dahil fiyattan hesaplanıyor ve komisyon tutarının içinde KDV var.
+
+### Aşama 5 — Kampanya kontrolü
+- Teklifler panelden kopyalanamadığı için elle girilir; giriş klavyeyle hızlı olmalı. Varyant veya ölçü seçilir, her satıra fiyat ve komisyon % yazılır, Enter ile sonraki satıra geçilir.
+- Her teklifin net kârı, kâr oranı ve kâr / zarar sonucu yazarken anında görünür.
+- Aynı teklif birden çok varyant için geçerliyse tek seferde uygulanabilir.
+- Teklifler ve kararınız (kabul / ret) tarihle saklanır.
+- Ekran telefonda rahat kullanılır.
+
+**Bitti ölçütü:** 5 tekliflik bir değerlendirme telefondan bir dakikadan kısa sürede yapılabiliyor.
+
+### Aşama 6 — Yapay zekâ metin önerisi ve prompt kütüphanesi
+- Şablonla yazılan başlık ve açıklamanın yanında "yapay zekâ ile öner" düğmesi: tablo görseli ve tasarım adından Türkçe başlık ve açıklama. Öneri onaylanmadan kaydedilmez (K-11).
+- Görsel promptları kütüphanesi (eski sayfadaki promptlar), seçilen ölçüye göre doldurulur.
+
+**Bitti ölçütü:** 3 tasarım için yapay zekâ önerisi alınmış, düzenlenip kaydedilmiş.
+
+## Değişiklik kuralı
+
+- Kapsama yeni bir iş eklemek veya bir aşamayı değiştirmek için önce bu dosya güncellenir, gerekçesi KARARLAR.md'ye yazılır.
+- Aşama içinde çıkan yeni fikirler **Sonra** listesine eklenir, o aşama bitmeden yapılmaz.
+
+## Açık sorular
+
+- **Baskı:** Baskıyı kendiniz mi yapıyorsunuz, baskıcıya mı veriyorsunuz? İstenen dosya biçimi (dpi, JPG / TIFF / PDF, renk profili) ve kenar sarma payı kaç cm? (Aşama 2b öncesi)
+- **Linkler:** Kütüphaneye çoklu yükleme var, linkler tek tek kopyalanıyor; yapıştırma kutusu tek tek ve art arda yapıştırmaya göre tasarlanır.
+- **Telif:** Yüklenen resimlerde telifli eser, marka ve karakter kullanılmaz; ünlü eserlerde yalnızca telif süresi dolmuş olanlar (K-28).
+- Komisyonun KDV'li fiyattan hesaplandığı; bir siparişin hakediş detayıyla doğrulanacak (Aşama 4).
+
+## Sonra (henüz kapsamda değil)
+
+- Köpek serisi (ölçülerinin anlamı netleşince).
+- Teklif geçmişinden "hangi komisyonda kabul ettim" raporu.
+- Eski MDF ürünlerinin toplu silinmesi (kanvas ürünler mağazayı doldurunca).
+- Görsel Kütüphanesi sayfasındaki bütün linkleri tek tıkla kopyalayan tarayıcı yer imi (bookmarklet); link kopyalama çok zaman alırsa.
