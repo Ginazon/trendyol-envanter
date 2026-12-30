@@ -5,6 +5,7 @@ import { cikisYap } from "../giris/islemler";
 const sayfalar = [
   ["/", "Özet"],
   ["/urunler", "Ürünler"],
+  ["/yeni", "Yeni ürün"],
   ["/olculer", "Ölçü ve fiyat"],
   ["/mockup", "Mockup"],
   ["/linkler", "Görsel linkleri"],

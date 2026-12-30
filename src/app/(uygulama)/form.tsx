@@ -7,7 +7,7 @@ export type Sonuc = { tamam: boolean; mesaj: string } | null;
 /** Sonucu altında gösteren ortak form. Birden çok düğme "islem" adıyla ayrılır. */
 export function Form({ islem, dugmeler, children }: {
   islem: (onceki: Sonuc, form: FormData) => Promise<Sonuc>;
-  dugmeler: { ad: string; deger?: string }[];
+  dugmeler: { ad: string; deger?: string; onay?: string }[];
   children: React.ReactNode;
 }) {
   const [sonuc, gonder, bekliyor] = useActionState(islem, null);
@@ -28,6 +28,8 @@ export function Form({ islem, dugmeler, children }: {
             name="islem"
             value={d.deger ?? ""}
             disabled={bekliyor}
+            formNoValidate={Boolean(d.onay)}
+            onClick={(e) => d.onay && !confirm(d.onay) && e.preventDefault()}
             className={`rounded-md px-3 py-2 text-sm font-medium disabled:opacity-60 ${i === 0 ? "bg-stone-900 text-white hover:bg-stone-700" : "border border-stone-300 hover:bg-stone-100"}`}
           >
             {d.ad}

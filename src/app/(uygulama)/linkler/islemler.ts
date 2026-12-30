@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { oturumZorunlu } from "@/lib/oturum";
 import { linkleriEslestir } from "@/lib/trendyol/linkler";
+import { modelKoduYap } from "@/lib/trendyol/yukleme";
 import type { Sonuc } from "../form";
 
 export async function linkleriKaydet(_onceki: Sonuc, form: FormData): Promise<Sonuc> {
   const { supabase } = await oturumZorunlu();
-  const { data: tasarimlar, error } = await supabase.from("tasarimlar").select("model_kodu, ad, durum, gorseller").neq("durum", "beklemede");
+  // Yeniden listelenecek eski kayıtlar eşleşmez: yeni görseller yeni listelemenindir (K-24).
+  const { data: tasarimlar, error } = await supabase.from("tasarimlar").select("model_kodu, ad, durum, gorseller").in("durum", ["taslak", "yayinda"]);
   if (error) return { tamam: false, mesaj: "Tasarımlar okunamadı, kaydedilmedi." };
 
   const { tam, sorunlar } = linkleriEslestir(String(form.get("linkler") ?? ""), tasarimlar.map((t) => t.model_kodu));
@@ -17,7 +19,7 @@ export async function linkleriKaydet(_onceki: Sonuc, form: FormData): Promise<So
     const mevcut = tasarimlar.find((t) => t.model_kodu === modelKodu);
     const kayit = mevcut
       ? { model_kodu: mevcut.model_kodu, ad: mevcut.ad, durum: mevcut.durum, gorseller }
-      : { model_kodu: kok, ad: kok, durum: "taslak", gorseller };
+      : { model_kodu: modelKoduYap(kok), ad: kok, durum: "taslak", gorseller };
     const not = !mevcut ? "sistemde yok, taslak olarak eklenir" : mevcut.gorseller.length ? `kayıtlı ${mevcut.gorseller.length} linkin yerine geçer` : "kayıtlı linki yok";
     return { kayit, ozet: `✓ ${kayit.model_kodu}: 8 görsel (${not})` };
   });
