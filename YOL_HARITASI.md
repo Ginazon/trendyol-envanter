@@ -32,7 +32,7 @@ Trendyol'daki kanvas tablo işini tek bir web uygulamasından yürütmek. Önem 
 - Supabase: veritabanı ve giriş (tek kullanıcı, e-posta ve şifre, yeni kayıt kapalı).
 - Supabase ücretsiz planda bir hafta kullanılmayan projeyi duraklatıyor; Vercel'in günlük otomatik görevi projeyi her gün kısaca uyandırır (K-22).
 - Mockup ve baskı dosyası işlemleri tarayıcıda yapılır; büyük dosyalar Vercel'den geçmez.
-- Yapay zekâ: mockup sahneleri için bir görsel sağlayıcısı (Aşama 2a'nın başında seçilir), metin için Anthropic API (Claude). Anahtarlar yalnızca Vercel'de gizli değişken olarak durur.
+- Yapay zekâ: mockup sahneleri için bir görsel sağlayıcısı (Google Gemini, K-34), metin için Anthropic API (Claude). Anahtarlar yalnızca Vercel'de gizli değişken olarak durur.
 
 ## Ana kavramlar
 
@@ -73,11 +73,11 @@ Her aşama, bitti ölçütleri sağlanmadan kapanmaz ve sonraki aşamaya geçilm
 En önemli aşama (K-27). İki parçada yapılır: önce mockup, sonra baskı dosyası.
 
 **2a — Yapay zekâ ile mockup üretimi**
-- Görsel sağlayıcısı bu aşamanın başında fiyat, kalite ve büyütme desteğine bakılarak seçilir.
+- Görsel sağlayıcısı: Google Gemini API, `gemini-nano-banana-3` (K-34).
 - Elinizdeki resim (kaynak görsel) yüklenir; seçilen serinin oranına göre kırpma alanı ekranda ayarlanır.
-- Oda sahnelerini yapay zekâ üretir: boş duvarlı salon, yatak odası, çalışma odası, antre. Beğenilen sahneler kütüphanede saklanır ve başka tasarımlarda yeniden kullanılır. Her sahnede duvar alanı ve "1 cm kaç piksel" ölçeği bir kez işaretlenir.
-- Tablo, seçilen ölçüye göre doğru büyüklükte, gölgesi ve 3 cm kalınlığıyla sahneye yerleştirilir. Desen hiç değişmez.
-- Kodla çizilen görseller: ana görsel (düz zeminde), ölçü rehberi (bütün ölçüler aynı ölçekte, tablonun kendisiyle) ve kalınlık / köşe görseli (kendi tablonuzun gerçek fotoğrafı üzerinde).
+- Tek yükleme, tek düğme: seri resmin oranından, model kodu dosya adından önerilir.
+- 6 oda görseli (ana görsel olan salon, genç odası, yatak odası, çalışma odası, antre, ikinci salon) ve 3 bölümlü detay görselini (kalınlık, köşe katlaması, arka yüz) Gemini, tablo resmini görerek üretir. Yakın çekim; her odada ayrı dekorasyon tarzı ve kamera açısı (K-37). Kullanıcı kontrol eder, beğenmediğini tek tek yeniden ürettirir (K-36).
+- Kodla hazırlanan: ölçü rehberi (220 cm'lik kanepenin üstünde 8 ölçü, gerçek ölçekte, orijinal resimle).
 - Tek tıkla tasarım başına 8 görsel; birden çok tasarım için toplu üretim. Çıktı 1200×1800 JPG, ZIP olarak bilgisayara iner ve orada saklanır; dosya adları tasarımın model koduyla benzersiz (ör. modelkodu_1.jpg … modelkodu_8.jpg). Görseller bütün ölçülerde ortak olduğu için barkod yerine model kodu kullanılır.
 - Link yapıştırma yardımcısı: Görselleri Trendyol'a siz yüklersiniz. Görsel Kütüphanesi'nden alınan linkler bir kutuya herhangi bir sırayla toplu yapıştırılır. Kütüphane linki dosya adını koruduğu için (…/tugra1.jpeg) sistem her linki dosya adından doğru tasarıma ve görsel sırasına kendisi yerleştirir; eşleşmeyen link uyarı verir (K-29).
 

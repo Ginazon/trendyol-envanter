@@ -12,7 +12,7 @@ Woodretro'nun Trendyol kanvas tablo ürünleri için envanter, fiyat ve kampanya
 ## Değişmez kurallar
 
 - Trendyol API, muhasebe ve sipariş takibi yok; baskı dosyaları sistemde saklanmaz (KARARLAR.md: K-02, K-26).
-- Mockupta tablo deseni her zaman orijinal dosyadan yerleştirilir, yapay zekâ ile değiştirilmez; telifli eser ve tarz kullanılmaz (K-28).
+- Oda ve detay görsellerini Gemini, tablo resmini görerek üretir; kullanıcı her görseli kontrol eder. Ölçü rehberinde desen orijinal dosyadan, gerçek ölçekte yerleştirilir (K-36). Ana görsel salondur (K-38). Telifli eser ve tarz kullanılmaz (K-28).
 - Yayındaki barkodlar değiştirilmez (K-05). Tek istisna: K-24'teki iki tasarımın yeniden listelenmesi.
 - Fiyat ve kâr hesabı tek bir fonksiyonda yapılır ve testlerle korunur; arayüzde ayrıca hesap yazılmaz (K-08).
 - Yapay zekânın ürettiği metin kullanıcı onayı olmadan kaydedilmez (K-11).

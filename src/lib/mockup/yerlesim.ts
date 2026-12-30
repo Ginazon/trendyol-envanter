@@ -1,0 +1,47 @@
+// Mockup yerleşim hesapları. Çizim ciz.ts içindedir; buradaki fonksiyonlar tarayıcı gerektirmez.
+export const EN = 1200;
+export const BOY = 1800;
+
+export type Dikdortgen = { x: number; y: number; en: number; boy: number };
+export type Olcu = { yukseklik: number; en: number };
+export type Kirpma = { x: number; y: number; yakinlik: number };
+
+/** Kaynağın içinden, verilen en/boy oranında en büyük parça. x ve y 0-1 arası konum, yakinlik >= 1. */
+export function kirp(kaynakEn: number, kaynakBoy: number, oran: number, { x, y, yakinlik }: Kirpma = { x: 0.5, y: 0.5, yakinlik: 1 }): Dikdortgen {
+  const en = Math.min(kaynakEn, kaynakBoy * oran) / yakinlik;
+  const boy = en / oran;
+  return { x: (kaynakEn - en) * x, y: (kaynakBoy - boy) * y, en, boy };
+}
+
+export type Kanepe = { sol: number; sag: number; ust: number };
+export const KANEPE_CM = 220;
+
+/**
+ * Kanepeli odanın bir hücreye yerleşimi. Oda hücrenin enine oturur, alttan hizalanır.
+ * Tablolar kanepenin ortasında, aynı merkez yüksekliğinde ve kanepeyle aynı ölçektedir.
+ */
+export function rehberHucresi(oda: { width: number; height: number }, kanepe: Kanepe, hucre: Dikdortgen, olcu: Olcu, enYuksek: number) {
+  const k = hucre.en / oda.width;
+  const cm = ((kanepe.sag - kanepe.sol) * k) / KANEPE_CM;
+  const odaBoy = oda.height * k;
+  const tasma = (enYuksek + 20) * cm;
+  // Duvar en büyük tabloya yetmiyorsa oda aşağı kaydırılır; üstte kalan boşluk duvarla doldurulur.
+  const odaY = Math.max(hucre.y + hucre.boy - odaBoy, hucre.y + tasma - kanepe.ust * k);
+  const en = olcu.en * cm;
+  const boy = olcu.yukseklik * cm;
+  const merkezX = hucre.x + ((kanepe.sol + kanepe.sag) / 2) * k;
+  const merkezY = odaY + kanepe.ust * k - (12 + enYuksek / 2) * cm;
+  return { cm, oda: { x: hucre.x, y: odaY, en: hucre.en, boy: odaBoy }, tablo: { x: merkezX - en / 2, y: merkezY - boy / 2, en, boy } };
+}
+
+/** Resmin oranına en yakın serinin sırası. */
+export function enYakinSeri(oran: number, seriler: { olculer: Olcu[] }[]) {
+  const fark = seriler.map(({ olculer: [o] }) => Math.abs(Math.log(oran / (o.en / o.yukseklik))));
+  return fark.indexOf(Math.min(...fark));
+}
+
+const harfler: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", â: "a", î: "i", û: "u" };
+
+/** Trendyol linkinde bozulmayan, tasarıma özel dosya adı kökü. */
+export const dosyaKoku = (modelKodu: string) =>
+  modelKodu.trim().toLocaleLowerCase("tr-TR").replace(/[çğıöşüâîû]/g, (h) => harfler[h]).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
