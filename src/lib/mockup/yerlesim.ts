@@ -37,7 +37,16 @@ export function rehberHucresi(oda: { width: number; height: number }, kanepe: Ka
   return { cm, oda: { x: hucre.x, y: odaY, en: hucre.en, boy: odaBoy }, tablo: { x: merkezX - en / 2, y: merkezY - boy / 2, en, boy } };
 }
 
-/** Resmin oranına en yakın serinin sırası; dikey resimde yan çevrilmiş oranına bakılır. */
+/** Bu oranda kırpınca resmin yüzde kaçı dışarıda kalır. */
+export const kesilenYuzde = (kaynakEn: number, kaynakBoy: number, oran: number, kirpma?: Kirpma) => {
+  const p = kirp(kaynakEn, kaynakBoy, oran, kirpma);
+  return Math.round((1 - (p.en * p.boy) / (kaynakEn * kaynakBoy)) * 100);
+};
+
+/** Eni ve boyu %5'ten az farklı resimde yön tahmini güvenilmez. */
+export const kareyeYakin = (en: number, boy: number) => Math.max(en, boy) / Math.min(en, boy) < 1.05;
+
+/** Resimden en az parça kesen serinin sırası (oranı en yakın olan); dikey resimde yan çevrilmiş oranına bakılır. */
 export function enYakinSeri(oran: number, seriler: { olculer: Olcu[] }[]) {
   const fark = seriler.map(({ olculer: [o] }) => Math.abs(Math.log(Math.max(oran, 1 / oran) / (o.en / o.yukseklik))));
   return fark.indexOf(Math.min(...fark));

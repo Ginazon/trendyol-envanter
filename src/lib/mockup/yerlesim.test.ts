@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dosyaKoku, EN_UZUN_MODEL, enYakinSeri, kirp, modelOner, yonlu } from "./yerlesim.ts";
+import { dosyaKoku, EN_UZUN_MODEL, enYakinSeri, kareyeYakin, kesilenYuzde, kirp, modelOner, yonlu } from "./yerlesim.ts";
 
 const yakin = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.01, `${a} ≠ ${b}`);
 
@@ -20,6 +20,19 @@ test("seri resmin oranından bulunur", () => {
   assert.deepEqual([1.5, 1.9, 1.33, 1.42, 2.6, 0.7].map((o) => enYakinSeri(o, seriler)), [0, 1, 2, 0, 1, 0]);
   assert.deepEqual([2 / 3, 0.5, 0.75].map((o) => enYakinSeri(o, seriler)), [0, 1, 2]);
   assert.deepEqual([true, false, null].map((d) => yonlu({ yukseklik: 80, en: 120 }, d).en), [80, 120, 120]);
+});
+
+test("seçilen seri resimden en az kesen seridir", () => {
+  const seriler = [[30, 45], [20, 40], [30, 40]].map(([yukseklik, en]) => ({ olculer: [{ yukseklik, en }] }));
+  for (const [w, h] of [[640, 960], [1000, 1000], [700, 1500], [800, 610], [1600, 900], [400, 560]]) {
+    const kesilen = seriler.map(({ olculer: [o] }) => {
+      const y = yonlu(o, h > w);
+      return kesilenYuzde(w, h, y.en / y.yukseklik);
+    });
+    assert.equal(kesilen[enYakinSeri(w / h, seriler)], Math.min(...kesilen));
+  }
+  assert.deepEqual([kesilenYuzde(640, 960, 2 / 3), kesilenYuzde(1000, 1000, 2), kesilenYuzde(300, 200, 1.5, { x: 0, y: 0, yakinlik: 2 })], [0, 50, 75]);
+  assert.deepEqual([kareyeYakin(1000, 1030), kareyeYakin(900, 1000)], [true, false]);
 });
 
 test("dosya adında Türkçe harf ve boşluk kalmaz", () => {

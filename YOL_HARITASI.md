@@ -76,7 +76,7 @@ En önemli aşama (K-27). Baskı dosyası kısmı (2b) kapsamdan çıktı (K-39)
 **2a — Yapay zekâ ile mockup üretimi**
 - Görsel sağlayıcısı: Google Gemini API, `gemini-nano-banana-3` (K-34).
 - Elinizdeki resim (kaynak görsel) yüklenir; seçilen serinin oranına göre kırpma alanı ekranda ayarlanır.
-- Tek yükleme, tek düğme: seri ve yön (yatay/dikey, K-49) resmin oranından, model kodu dosya adından önerilir.
+- Tek yükleme, tek düğme: seri ve yön (yatay/dikey, K-49) resmin oranından, model kodu dosya adından önerilir; Yeni ürün formuna tek tıkla taşınır (K-65).
 - 6 oda görseli (ana görsel olan salon, genç odası, yatak odası, çalışma odası, antre, ikinci salon) ve 3 bölümlü detay görselini (kalınlık, köşe katlaması, arka yüz) Gemini, tablo resmini görerek üretir. Yakın çekim; her odada ayrı dekorasyon tarzı ve kamera açısı (K-37). Kullanıcı kontrol eder, beğenmediğini tek tek yeniden ürettirir (K-36).
 - Kodla hazırlanan: ölçü rehberi (220 cm'lik kanepenin üstünde 8 ölçü, gerçek ölçekte, orijinal resimle).
 - Tek tıkla tasarım başına 8 görsel; birden çok tasarım için toplu üretim. Çıktı 1200×1800 JPG, ZIP olarak bilgisayara iner ve orada saklanır; dosya adları tasarımın model koduyla benzersiz (ör. modelkodu_1.jpg … modelkodu_8.jpg). Görseller bütün ölçülerde ortak olduğu için barkod yerine model kodu kullanılır.

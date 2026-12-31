@@ -11,8 +11,11 @@ import { MetinKutulari } from "./oneri";
 
 const alan = "mt-1 block w-full rounded border border-stone-300 bg-white px-2 py-1.5";
 
-export default async function YeniUrun() {
+type Istenen = { model?: string | string[]; seri?: string | string[]; yon?: string | string[] };
+
+export default async function YeniUrun({ searchParams }: { searchParams: Promise<Istenen> }) {
   const { supabase } = await oturumZorunlu();
+  const istenen = await searchParams;
   const [ortam, taslaklar, seriler] = await Promise.all([ortamAl(supabase), taslaklariAl(supabase), supabase.from("seriler").select("id, ad").order("sira")]);
   if (!ortam || !taslaklar || seriler.error) return <p role="alert" className="text-sm text-red-700">Veriler okunamadı.</p>;
 
@@ -20,24 +23,31 @@ export default async function YeniUrun() {
   const sabitEksik = sabitSorunlari(ortam);
   const liste = taslaklar.map((t) => ({ t, baslik: baslikYaz(t, ortam), ...tasarimSatirlari(t, ortam) }));
 
+  // Mockup sayfasından gelen seçim (K-65); yalnızca kutuları doldurur, kullanıcı Ekle deyince kaydedilir.
+  const gelen = {
+    model: typeof istenen.model === "string" ? istenen.model.slice(0, EN_UZUN_MODEL) : "",
+    seri: seriler.data.find((s) => s.ad === istenen.seri),
+    yon: istenen.yon === "yatay" || istenen.yon === "dikey" ? istenen.yon : "",
+  };
+
   const alanlar = (t?: Taslak) => (
     <div className="grid gap-3 text-sm sm:grid-cols-2">
       {t ? <input type="hidden" name="id" value={t.id} /> : (
         <label className="block">Model kodu
-          <input name="model_kodu" required maxLength={EN_UZUN_MODEL} placeholder="YILDIZLIGECE" className={alan} />
+          <input name="model_kodu" required maxLength={EN_UZUN_MODEL} defaultValue={gelen.model} placeholder="YILDIZLIGECE" className={alan} />
         </label>
       )}
       <label className="block">Tablo adı (başlığa girer)
         <input name="ad" required defaultValue={t?.ad} placeholder="Van Gogh Yıldızlı Gece" className={alan} />
       </label>
       <label className="block">Seri
-        <select name="seri_id" required defaultValue={t?.seri_id ?? ""} className={alan}>
+        <select name="seri_id" required defaultValue={t ? (t.seri_id ?? "") : (gelen.seri?.id ?? "")} className={alan}>
           <option value="" disabled>Seçin</option>
           {seriler.data.map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}
         </select>
       </label>
       <label className="block">Yön
-        <select name="yon" required defaultValue={t ? (t.dikey ? "dikey" : "yatay") : ""} className={alan}>
+        <select name="yon" required defaultValue={t ? (t.dikey ? "dikey" : "yatay") : gelen.yon} className={alan}>
           <option value="" disabled>Seçin</option>
           <option value="yatay">Yatay (ör. 80×120)</option>
           <option value="dikey">Dikey (ör. 120×80)</option>
@@ -69,7 +79,8 @@ export default async function YeniUrun() {
       )}
       <section className="mt-6 rounded-md border border-stone-200 bg-white p-4">
         <h2 className="mb-3 font-medium">Tasarım ekle</h2>
-        <Form islem={tasarimKaydet} dugmeler={[{ ad: "Ekle", deger: "kaydet" }]}>{alanlar()}</Form>
+        {gelen.seri && gelen.yon && <p className="mb-3 text-sm text-stone-600">Model kodu, seri ({gelen.seri.ad}) ve yön ({gelen.yon}) mockuptan geldi; kalanları doldurup ekleyin.</p>}
+        <Form key={`${gelen.model}${gelen.seri?.id}${gelen.yon}`} islem={tasarimKaydet} dugmeler={[{ ad: "Ekle", deger: "kaydet" }]}>{alanlar()}</Form>
       </section>
 
       {liste.length > 0 && <div className="mt-8"><IndirFormu kapali={sabitEksik.length > 0 || liste.every((x) => x.sorunlar.length > 0)} /></div>}

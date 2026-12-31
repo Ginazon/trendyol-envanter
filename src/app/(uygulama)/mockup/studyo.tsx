@@ -4,7 +4,7 @@ import { zipSync } from "fflate";
 import { useEffect, useRef, useState } from "react";
 import type { Tur } from "@/lib/gemini/odalar";
 import { jpg, kucult, olcuGorseli, urldenGorsel } from "@/lib/mockup/ciz";
-import { dosyaKoku, EN_UZUN_MODEL, enYakinSeri, kirp, type Kirpma, modelOner, type Olcu, yonlu } from "@/lib/mockup/yerlesim";
+import { dosyaKoku, EN_UZUN_MODEL, enYakinSeri, kareyeYakin, kesilenYuzde, kirp, type Kirpma, modelOner, type Olcu, yonlu } from "@/lib/mockup/yerlesim";
 
 type Kare = { durum: "bos" | "sirada" | "uretiliyor" } | { durum: "hazir"; url: string; blob: Blob } | { durum: "hata"; mesaj: string };
 type Seri = { ad: string; olculer: Olcu[] };
@@ -27,6 +27,8 @@ const FIYAT_2K = 0.0504;
 const FIYAT_1K = 0.0336;
 const ISCI = 3;
 const HATA_SINIRI = 3;
+/** Uzun kenarı bundan kısa örnekte desen mockupta belirgin bulanıklaşır. */
+const EN_AZ_PIKSEL = 1000;
 const dolar = (n: number) => `${n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
 const alan = "mt-1 block w-full rounded border border-stone-300 bg-white px-2 py-1.5";
 const ikincil = "rounded-md border border-stone-300 px-3 py-2 font-medium hover:bg-stone-100 disabled:opacity-50";
@@ -260,7 +262,7 @@ export function Studyo({ seriler, modeller, kanepeVar: ilkKanepe, hazir }: { ser
         {!tablolar.length && <p className="text-sm text-stone-500">Seçtiğiniz resimler burada görünür.</p>}
         {tablolar.map((t) => (
           <TabloKarti
-            key={t.id} tablo={t} seriler={seriler} hazir={hazir}
+            key={t.id} tablo={t} seriler={seriler} hazir={hazir} kayitli={modeller.some((m) => dosyaKoku(m) === dosyaKoku(t.model))}
             degistir={(yama) => degistir(t.id, yama)}
             kaldir={() => kaldir(t)}
             uret={(no) => sirayaAl([{ tablo: t, no, yeniden: true }])}
@@ -272,13 +274,16 @@ export function Studyo({ seriler, modeller, kanepeVar: ilkKanepe, hazir }: { ser
   );
 }
 
-function TabloKarti({ tablo: t, seriler, hazir, degistir, kaldir, uret, indir }: {
-  tablo: Tablo; seriler: Seri[]; hazir: boolean;
+function TabloKarti({ tablo: t, seriler, hazir, kayitli, degistir, kaldir, uret, indir }: {
+  tablo: Tablo; seriler: Seri[]; hazir: boolean; kayitli: boolean;
   degistir: (yama: Partial<Tablo>) => void; kaldir: () => void; uret: (no: number) => void; indir: () => void;
 }) {
   const tuval = useRef<HTMLCanvasElement>(null);
   const oran = orani(seriler[t.seriNo], t.dikey);
   const parca = kirp(t.en, t.boy, oran, t.kirpma);
+  const kesilen = kesilenYuzde(t.en, t.boy, oran, t.kirpma);
+  const secim = seriler[t.seriNo];
+  const kodUygun = Boolean(dosyaKoku(t.model)) && dosyaKoku(t.model).length <= EN_UZUN_MODEL;
   const basladiMi = basladi(t);
   const mesgul = t.kareler.some((k) => k.durum === "sirada" || k.durum === "uretiliyor");
 
@@ -305,13 +310,23 @@ function TabloKarti({ tablo: t, seriler, hazir, degistir, kaldir, uret, indir }:
           <label className="block">Model kodu (dosya adlarında kullanılır)
             <input list="modeller" value={t.model} onChange={(e) => degistir({ model: e.target.value })} className={alan} />
           </label>
+          <div>
+            <p><b>{secim.ad} serisi, {t.dikey ? "dikey" : "yatay"}</b>{kesilen > 0 ? `; resmin %${kesilen} kadarı kesilir.` : "; resim kesilmeden sığar."}</p>
+            <p className="text-stone-500">Ölçüler: {secim.olculer.map((o) => yonlu(o, t.dikey)).map((o) => `${o.yukseklik}×${o.en}`).join(", ")}</p>
+          </div>
+          {!basladiMi && kareyeYakin(t.en, t.boy) && <p className="text-amber-700">Resim kareye yakın; yatay mı dikey mi olacağını siz seçin.</p>}
+          {!basladiMi && kesilen > 10 && <p className="text-amber-700">Kesilen kısım fazla; önizlemede önemli bir yer dışarıda kalıyorsa kırpmayı ayarlayın.</p>}
+          {kayitli ? <p className="text-stone-500">Bu model kodu sistemde kayıtlı.</p> : kodUygun && (
+            // Yeni sekme: hazırlanan görseller yalnızca bu sayfada durur.
+            <a href={`/yeni?${new URLSearchParams({ model: t.model, seri: secim.ad, yon: t.dikey ? "dikey" : "yatay" })}`} target="_blank" className="inline-block underline">Bu seçimle yeni ürün ekle</a>
+          )}
           {!basladiMi && (
-            <details>
-              <summary className="cursor-pointer text-stone-600">Kırpma ve seri ({seriler[t.seriNo].ad}, {t.dikey ? "dikey" : "yatay"})</summary>
+            <details open={kesilen > 10 || kareyeYakin(t.en, t.boy)}>
+              <summary className="cursor-pointer text-stone-600">Seriyi, yönü veya kırpmayı değiştir</summary>
               <div className="mt-3 space-y-3">
                 <label className="block">Seri
                   <select value={t.seriNo} onChange={(e) => degistir({ seriNo: Number(e.target.value) })} className={alan}>
-                    {seriler.map((s, i) => <option key={s.ad} value={i}>{s.ad}</option>)}
+                    {seriler.map((s, i) => <option key={s.ad} value={i}>{s.ad} (%{kesilenYuzde(t.en, t.boy, orani(s, t.dikey))} kesilir)</option>)}
                   </select>
                 </label>
                 <label className="block">Yön
@@ -326,10 +341,10 @@ function TabloKarti({ tablo: t, seriler, hazir, degistir, kaldir, uret, indir }:
               </div>
             </details>
           )}
-          {parca.en < 1200 && <p className="text-amber-700">Resmin çözünürlüğü düşük ({Math.round(parca.en)} × {Math.round(parca.boy)}); görseller bulanık olabilir.</p>}
+          {Math.max(parca.en, parca.boy) < EN_AZ_PIKSEL && <p className="text-amber-700">Resim mockup için küçük ({Math.round(parca.en)} × {Math.round(parca.boy)}); görseller bulanık olabilir. Uzun kenarı en az {EN_AZ_PIKSEL} piksel olsun.</p>}
         </div>
         <div className="flex gap-2">
-          <button onClick={indir} disabled={!tamam(t) || !dosyaKoku(t.model) || dosyaKoku(t.model).length > EN_UZUN_MODEL} className={ikincil}>ZIP indir</button>
+          <button onClick={indir} disabled={!tamam(t) || !kodUygun} className={ikincil}>ZIP indir</button>
           <button onClick={kaldir} disabled={mesgul} className={ikincil}>Kaldır</button>
         </div>
       </div>

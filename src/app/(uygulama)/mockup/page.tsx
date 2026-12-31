@@ -12,7 +12,7 @@ export default async function Mockup() {
     <>
       <h1 className="text-xl font-semibold">Mockup</h1>
       <p className="mt-1 max-w-3xl text-sm text-stone-600">
-        Bir veya birden çok tablo resmi seçin ve düğmeye basın; her tasarım için 8 görsel sırayla hazırlanır. Oda ve detay görsellerini Gemini çizer: desenin, yazıların ve renklerin doğru çıktığını kontrol edin, hatalı olanı yeniden üretin.
+        Bir veya birden çok tablo resmi seçin; en uygun ölçü serisi ve yön resimden bulunur. Düğmeye basınca her tasarım için 8 görsel sırayla hazırlanır. Oda ve detay görsellerini Gemini çizer: desenin, yazıların ve renklerin doğru çıktığını kontrol edin, hatalı olanı yeniden üretin.
       </p>
       {seriler.error || tasarimlar.error || kanepe.error ? (
         <p role="alert" className="mt-4 text-sm text-red-700">Veriler okunamadı; 0003_sahneler.sql çalıştırılmamış olabilir.</p>
