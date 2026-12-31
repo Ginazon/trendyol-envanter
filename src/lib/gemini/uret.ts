@@ -42,8 +42,8 @@ export async function gorselUret(istem: string, secenek: { oran: "2:3" | "3:2"; 
   return Buffer.from(gorsel.data, "base64");
 }
 
-/** Resme bakıp verilen JSON şemasına uyan yanıt üretir (K-58). */
-export async function metinUret(istem: string, kaynak: Buffer, schema: object): Promise<unknown> {
+/** Varsa resme bakıp verilen JSON şemasına uyan yanıt üretir (K-58). */
+export async function metinUret(istem: string, kaynak: Buffer | undefined, schema: object): Promise<unknown> {
   const parcalar = await iste("gemini-3.8-flash", istem, kaynak, { type: "text", mime_type: "application/json", schema }, 120_000);
   try {
     return JSON.parse(parcalar.map((c) => c.text ?? "").join(""));

@@ -20,7 +20,7 @@ export async function promosyonKaydet(p: Pick<Promosyon, "tur" | "ad" | "baslang
   const { error } = await supabase.from("promosyonlar").insert({ tur: p.tur, ad, baslangic: p.baslangic, bitis: p.bitis, katman: p.katman, ayrinti: p.ayrinti ?? {}, urunler: p.urunler });
   if (error) return BAGLANTI;
   revalidatePath("/kampanya", "layout");
-  return { tamam: true, mesaj: "Kaydedildi. Kararınızı Kayıtlar sayfasında işaretleyin." };
+  return { tamam: true, mesaj: p.tur === "kupon" ? "Kaydedildi. Kuponu Trendyol'da açınca Kayıtlar sayfasında \"Açtım\" olarak işaretleyin." : "Kaydedildi. Kararınızı Kayıtlar sayfasında işaretleyin." };
 }
 
 export async function kararVer(id: string, karar: Karar): Promise<Sonuc> {

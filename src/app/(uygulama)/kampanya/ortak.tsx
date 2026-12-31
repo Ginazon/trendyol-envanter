@@ -23,14 +23,14 @@ export function sonrakiKutu(e: React.KeyboardEvent<HTMLElement>) {
 }
 
 /** Ekrandaki indirim kutuları. */
-export type KatmanYazisi = { tur: Katman["tur"]; deger: string; altLimit: string; trendyolPayi: string };
+export type KatmanYazisi = { tur: Katman["tur"]; deger: string; altLimit: string; trendyolPayi: string; enCok: string };
 export const katmanYaz = (k: Katman): KatmanYazisi => {
   const yaz = (n: number) => (n ? String(n).replace(".", ",") : "");
-  return { tur: k.tur, deger: yaz(k.deger), altLimit: yaz(k.altLimit), trendyolPayi: yaz(k.trendyolPayi) };
+  return { tur: k.tur, deger: yaz(k.deger), altLimit: yaz(k.altLimit), trendyolPayi: yaz(k.trendyolPayi), enCok: yaz(k.enCok ?? 0) };
 };
-export const katmanOku = (y: KatmanYazisi): Katman => ({ tur: y.tur, deger: sayiOku(y.deger) ?? 0, altLimit: sayiOku(y.altLimit) ?? 0, trendyolPayi: Math.min(100, sayiOku(y.trendyolPayi) ?? 0) });
+export const katmanOku = (y: KatmanYazisi): Katman => ({ tur: y.tur, deger: sayiOku(y.deger) ?? 0, altLimit: sayiOku(y.altLimit) ?? 0, trendyolPayi: Math.min(100, sayiOku(y.trendyolPayi) ?? 0), enCok: (y.tur === "yuzde" && sayiOku(y.enCok)) || null });
 export const katmanMetni = (k: Katman) =>
-  `${k.altLimit ? `${para(k.altLimit)} TL üzerine ` : ""}${k.tur === "tl" ? `${para(k.deger)} TL` : yuzde(k.deger)} indirim${k.trendyolPayi ? `, ${yuzde(k.trendyolPayi)} Trendyol karşılar` : ""}`;
+  `${k.altLimit ? `${para(k.altLimit)} TL üzerine ` : ""}${k.tur === "tl" ? `${para(k.deger)} TL` : yuzde(k.deger)} indirim${k.enCok ? `, en çok ${para(k.enCok)} TL` : ""}${k.trendyolPayi ? `, ${yuzde(k.trendyolPayi)} Trendyol karşılar` : ""}`;
 
 export function KatmanAlanlari({ deger, degistir }: { deger: KatmanYazisi; degistir: (yeni: Partial<KatmanYazisi>) => void }) {
   return (
@@ -41,11 +41,12 @@ export function KatmanAlanlari({ deger, degistir }: { deger: KatmanYazisi; degis
       </label>
       <label className="text-stone-600">Sepet alt limiti (TL)<input inputMode="decimal" value={deger.altLimit} placeholder="Yok" onChange={(e) => degistir({ altLimit: e.target.value })} className={alan} /></label>
       <label className="text-stone-600">Trendyol&apos;un payı (%)<input inputMode="decimal" value={deger.trendyolPayi} placeholder="0" onChange={(e) => degistir({ trendyolPayi: e.target.value })} className={alan} /></label>
+      {deger.tur === "yuzde" && <label className="text-stone-600">En çok indirim (TL)<input inputMode="decimal" value={deger.enCok} placeholder="Yok" onChange={(e) => degistir({ enCok: e.target.value })} className={alan} /></label>}
     </div>
   );
 }
 
-const sekmeler = [["/kampanya", "Hesaplayıcı"], ["/kampanya/katilim", "Katılım Excel'i"], ["/kampanya/kupon", "Kupon"], ["/kampanya/kayitlar", "Kayıtlar"]];
+const sekmeler = [["/kampanya", "Hesaplayıcı"], ["/kampanya/katilim", "Katılım Excel'i"], ["/kampanya/kupon", "Kupon"], ["/kampanya/rapor", "Kupon sonuçları"], ["/kampanya/kayitlar", "Kayıtlar"]];
 
 export function Baslik({ secili, eksik, children }: { secili: string; eksik: string[]; children: React.ReactNode }) {
   return (

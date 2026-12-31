@@ -141,6 +141,7 @@ Satış fiyatı **P** (KDV dahil), KDV %20, komisyon oranı **c**, iade oranı *
 - **5a Hesaplayıcı:** Ürün veya ölçü seçilir; her satıra teklif fiyatı ve komisyon % yazılır (Ürün Komisyon Tarifeleri'ndeki 4 fiyat aralığı gibi), Enter ile sonraki kutuya geçilir. Üstüne binen sepet indirimi, X al Y öde ve kupon da girilir. Net kâr, kâr oranı ve sonuç yazarken görünür. Aynı indirimin bütün ölçülerdeki etkisi ve ölçü başına verilebilecek en yüksek indirim listelenir.
 - **5b Yasal fiyat kontrolü (K-56):** Trendyol'daki fiyat değişiklikleri kaydedilir. Teklifin gerçek indirim oranı son 10 günün en düşük fiyatına göre gösterilir; art arda kampanyada uyarı verilir ve normal fiyatın yeniden referans olacağı tarih hesaplanır.
 - **5c Kayıt ve Excel:** Trendyol'un `coklu-kampanya` dosyası yüklenir; uygun kanvas ürünler kâr ve yasal kontrolle listelenir, seçilenlerin fiyatı yazılmış dosya iner (K-57). Kupon, açılmadan önce bütün ölçülerdeki kârı ve toplam yüküyle denenir. Kampanya, kupon ve teklifler tarih ve kararla (katıldım / katılmadım) saklanır.
+- **5d Kupon takibi (K-61, sonradan eklendi):** Trendyol'un dört kupon raporu birlikte yüklenir; kuponlar sistemdeki kayıtlarla eşleşir, tahmini net kâr ve başa baş oranı görünür, yapay zekâ yorumlar. Mağazanın 77 kuponluk gerçek raporlarıyla denendi.
 - Ekran telefonda rahat kullanılır.
 
 **Bitti ölçütü:** 5 tekliflik bir değerlendirme telefondan bir dakikadan kısa sürede yapılabiliyor; bir kampanya katılım dosyası Trendyol'da kabul edilmiş; fiyatı yakın zamanda düşmüş bir üründe yasal uyarı görünüyor.

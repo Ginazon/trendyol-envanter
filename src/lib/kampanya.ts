@@ -1,14 +1,15 @@
 import type { OlcuVerisi } from "./fiyat-verisi.ts";
+import type { KuponRaporu } from "./kupon.ts";
 import { type FiyatAyari, type Gider, karHesapla } from "./fiyat.ts";
 
 /** Fiyatın üstüne binen tek indirim. altLimit: "500 TL üzerine 50 TL"deki 500; yoksa 0. */
-export type Katman = { tur: "yuzde" | "tl"; deger: number; altLimit: number; trendyolPayi: number };
+export type Katman = { tur: "yuzde" | "tl"; deger: number; altLimit: number; trendyolPayi: number; /** Yüzde indirimde kuponun en çok indireceği tutar. */ enCok?: number | null };
 export type Karar = "bekliyor" | "katildi" | "katilmadi";
 export type PromosyonUrunu = { barkod: string; fiyat: number; musteri: number };
 /** Kuponda boş ürün listesi "bütün ürünler" demektir. */
 export type Promosyon = {
   id: string; tur: "kampanya" | "kupon" | "teklif"; ad: string; trendyol_id: string | null; karar: Karar; baslangic: string; bitis: string;
-  katman: Katman | null; ayrinti: { adet?: number | null; plus?: boolean; kapsam?: string; komisyon?: number }; urunler: PromosyonUrunu[];
+  katman: Katman | null; ayrinti: { adet?: number | null; plus?: boolean; kapsam?: string; komisyon?: number; raporAnahtari?: string; raporZamani?: string; rapor?: KuponRaporu }; urunler: PromosyonUrunu[];
 };
 
 const GUN = 86_400_000;
@@ -18,7 +19,7 @@ const gunBasi = (tarih: string) => Date.parse(`${tarih}T00:00:00+03:00`);
 
 /** Limitin altındaki üründe indirim sepete paylaşılır; ürüne düşebilecek en yüksek pay alınır. */
 const indirimTutari = (fiyat: number, kalan: number, k: Katman) =>
-  Math.min(kalan, k.tur === "yuzde" ? (kalan * k.deger) / 100 : k.altLimit > fiyat ? (fiyat * k.deger) / k.altLimit : k.deger);
+  Math.min(kalan, k.tur === "yuzde" ? Math.min((kalan * k.deger) / 100, k.enCok || Infinity) : k.altLimit > fiyat ? (fiyat * k.deger) / k.altLimit : k.deger);
 
 /** İndirimler sırayla düşülür. satici: Trendyol'un karşıladığı pay geri eklendikten sonra satıcıya sayılan tutar. */
 export function indirimUygula(fiyat: number, katmanlar: Katman[]) {
@@ -105,6 +106,6 @@ export function kampanyaAdiOku(ad: string): Katman {
 }
 
 export const katmanGecerli = (k: Katman) =>
-  [k.deger, k.altLimit, k.trendyolPayi].every((n) => Number.isFinite(n) && n >= 0) && k.trendyolPayi <= 100 && k.deger > 0 && (k.tur === "tl" ? !k.altLimit || k.deger < k.altLimit : k.tur === "yuzde" && k.deger < 100);
+  [k.deger, k.altLimit, k.trendyolPayi, k.enCok ?? 0].every((n) => Number.isFinite(n) && n >= 0) && k.trendyolPayi <= 100 && k.deger > 0 && (k.tur === "tl" ? !k.altLimit || k.deger < k.altLimit : k.tur === "yuzde" && k.deger < 100);
 const gunMu = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 export const aralikGecerli = (a: Aralik) => gunMu(a.baslangic) && gunMu(a.bitis) && a.baslangic <= a.bitis;

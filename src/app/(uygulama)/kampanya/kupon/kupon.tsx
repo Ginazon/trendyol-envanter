@@ -5,16 +5,17 @@ import type { FiyatAyari } from "@/lib/fiyat";
 import type { OlcuVerisi } from "@/lib/fiyat-verisi";
 import { aralikGecerli, cakisir, enKotuKatmanlar, giderBul, indirimUygula, katmanGecerli, type Promosyon, teklifHesapla } from "@/lib/kampanya";
 import type { Urun } from "@/lib/kampanya-verisi";
+import { KUPON_TURLERI } from "@/lib/kupon";
 import { para, sayiOku } from "@/lib/sayi";
 import type { Sonuc } from "../../form";
 import { promosyonKaydet } from "../islemler";
 import { alan, KatmanAlanlari, katmanOku, type KatmanYazisi, koyuDugme, sonrakiKutu, sonuclar, yuzde } from "../ortak";
 
-const turler = ["Ürüne özel kupon", "Mağaza takip kuponu", "Hedef kitle kuponu", "Yorum yap kazan kuponu"];
+const turler: string[] = Object.values(KUPON_TURLERI);
 
 export function Kupon({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar: FiyatAyari; olculer: OlcuVerisi[]; urunler: Urun[]; promosyonlar: Promosyon[]; bugun: string }) {
   const [yazi, setYazi] = useState({ tur: turler[0], model: "", adet: "", plus: false, baslangic: bugun, bitis: "" });
-  const [katmanYazisi, setKatman] = useState<KatmanYazisi>({ tur: "tl", deger: "", altLimit: "", trendyolPayi: "" });
+  const [katmanYazisi, setKatman] = useState<KatmanYazisi>({ tur: "tl", deger: "", altLimit: "", trendyolPayi: "", enCok: "" });
   const [mesaj, setMesaj] = useState<Sonuc>(null);
   const [bekliyor, baslat] = useTransition();
   const degistir = (yeni: Partial<typeof yazi>) => setYazi((y) => ({ ...y, ...yeni }));
