@@ -1,0 +1,53 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { type Karar, type Promosyon, temizTarih } from "@/lib/kampanya";
+import { para } from "@/lib/sayi";
+import type { Sonuc } from "../../form";
+import { kararVer, promosyonSil } from "../islemler";
+import { katmanMetni, tarihYaz } from "../ortak";
+
+const turler = { kampanya: "Kampanya", kupon: "Kupon", teklif: "Teklif" };
+const kararlar: [Karar, string][] = [["bekliyor", "Karar bekliyor"], ["katildi", "Katıldım"], ["katilmadi", "Katılmadım"]];
+
+export function Kayitlar({ promosyonlar, bugun }: { promosyonlar: Promosyon[]; bugun: string }) {
+  const [mesaj, setMesaj] = useState<Sonuc>(null);
+  const [bekliyor, baslat] = useTransition();
+  const yap = (is: () => Promise<Sonuc>) => baslat(async () => setMesaj(await is()));
+  const donem = (p: Promosyon) => (p.bitis < bugun ? "Bitti" : p.baslangic > bugun ? "Başlamadı" : "Sürüyor");
+
+  if (!promosyonlar.length) return <p className="mt-6 text-sm text-stone-600">Henüz kayıt yok. Katılım Excel&apos;i indirdiğinizde, kupon veya teklif kaydettiğinizde burada görünür.</p>;
+  return (
+    <div className="mt-6 space-y-3 text-sm">
+      {mesaj && !mesaj.tamam && <p role="alert" className="text-red-700">{mesaj.mesaj}</p>}
+      <ul className="space-y-3">
+        {promosyonlar.map((p) => (
+          <li key={p.id} className="rounded-md border border-stone-200 bg-white p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="font-medium">{p.ad}</p>
+                <p className="text-stone-600">{turler[p.tur]} · {tarihYaz(p.baslangic)} – {tarihYaz(p.bitis)} · {donem(p)}{p.trendyol_id && ` · No ${p.trendyol_id}`}</p>
+                <p className="text-stone-600">
+                  {[p.katman && katmanMetni(p.katman), p.ayrinti.kapsam ?? `${p.urunler.length} ürün`, p.ayrinti.adet && `${p.ayrinti.adet} adet`, p.ayrinti.plus && "Plus'a özel"].filter(Boolean).join(" · ")}
+                </p>
+                {p.tur !== "kupon" && p.karar === "katildi" && <p className="text-stone-500">Bu ürünlerin normal fiyatı {tarihYaz(temizTarih(p.bitis))} gününden itibaren yeniden önceki fiyat sayılabilir.</p>}
+              </div>
+              <div className="flex items-center gap-2">
+                <select aria-label={`${p.ad} kararı`} value={p.karar} disabled={bekliyor} onChange={(e) => yap(() => kararVer(p.id, e.target.value as Karar))} className="rounded border border-stone-300 bg-white px-2 py-1.5">
+                  {kararlar.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}
+                </select>
+                <button type="button" disabled={bekliyor} onClick={() => confirm(`"${p.ad}" kaydı silinsin mi?`) && yap(() => promosyonSil(p.id))} className="text-red-700 underline disabled:opacity-50">Sil</button>
+              </div>
+            </div>
+            {p.urunler.length > 0 && (
+              <details className="mt-2">
+                <summary className="cursor-pointer text-stone-600">Ürünler ({p.urunler.length})</summary>
+                <ul className="mt-1 space-y-0.5">{p.urunler.map((u) => <li key={u.barkod}>{u.barkod}: {para(u.fiyat)} TL, müşteri {para(u.musteri)} TL öder</li>)}</ul>
+              </details>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

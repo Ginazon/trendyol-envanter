@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { karHesapla, varsayilanAyar } from "./fiyat.ts";
+import { enKotuKatmanlar, indirimUygula, kampanyaAdiOku, type Promosyon, referansFiyat, teklifHesapla, temizTarih, yasalReferans } from "./kampanya.ts";
+
+const ayar = { ...varsayilanAyar, hizmet: 12, hedef: 60, asgari: 30 };
+const gider = { maliyet: 400, kargo: 100, komisyon: 20 };
+const yuzde = (deger: number, trendyolPayi = 0) => ({ tur: "yuzde" as const, deger, altLimit: 0, trendyolPayi });
+const tl = (deger: number, altLimit = 0, trendyolPayi = 0) => ({ tur: "tl" as const, deger, altLimit, trendyolPayi });
+
+test("indirimler sırayla düşülür, Trendyol'un payı satıcıdan çıkmaz", () => {
+  const t = teklifHesapla(1000, gider, [yuzde(10), tl(50)], ayar);
+  assert.deepEqual([t.musteri, t.satici, t.kar], [850, 850, karHesapla(850, gider, ayar).kar]);
+  const p = teklifHesapla(1000, gider, [yuzde(10, 50), tl(50, 0, 50)], ayar);
+  assert.deepEqual([p.musteri, p.satici], [850, 925]);
+});
+
+test("sonuç zarar, asgari, hedef ve uygun olarak ayrılır", () => {
+  // 1200 → %72,5; 1100 → %55,8; 950 → %30,8; 900 → %22,5; 700 → zarar
+  assert.deepEqual([1200, 1100, 950, 900, 700].map((f) => teklifHesapla(f, gider, [], ayar).sonuc), ["uygun", "hedef", "hedef", "asgari", "zarar"]);
+});
+
+test("referans, başlangıçtan önceki on günün en düşük fiyatıdır", () => {
+  const k = (fiyat: number, gun: string) => ({ fiyat, zaman: `${gun}T12:00:00+03:00` });
+  // 1 Ocak'ta 1000; 10-14 Ocak 800; sonra yine 1000
+  const gecmis = [k(1000, "2027-01-01"), k(800, "2027-01-10"), k(1000, "2027-01-14")];
+  assert.deepEqual(referansFiyat(gecmis, "2027-01-20"), { fiyat: 800, tam: true });
+  assert.deepEqual(referansFiyat(gecmis, "2027-01-24"), { fiyat: 800, tam: true });
+  assert.deepEqual(referansFiyat(gecmis, "2027-01-25"), { fiyat: 1000, tam: true });
+  assert.deepEqual(referansFiyat(gecmis, "2027-01-05"), { fiyat: 1000, tam: false });
+  assert.equal(referansFiyat(gecmis, "2026-12-31"), null);
+  assert.equal(temizTarih("2027-01-14"), "2027-01-25");
+});
+
+test("koşullu indirimde limitin altındaki ürüne sepet payı düşer", () => {
+  assert.deepEqual(indirimUygula(1000, [tl(50, 500, 40)]), { musteri: 950, satici: 970 });
+  assert.deepEqual(indirimUygula(250, [tl(50, 500)]), { musteri: 225, satici: 225 });
+  assert.equal(indirimUygula(40, [tl(50)]).musteri, 0);
+});
+
+test("kampanya adından indirim ve Trendyol payı okunur", () => {
+  assert.deepEqual(kampanyaAdiOku("Ev Ürünlerinde 500 TL Üzerine 50 TL İndirim! - %40 Trendyol Karşılamalı"), tl(50, 500, 40));
+  assert.deepEqual(kampanyaAdiOku("Trendyol Plus Müşterilerine Özel Ev Ürünlerinde Ek 8% İndirim - 25% Trendyol Karşılamalı"), yuzde(8, 25));
+  assert.deepEqual(kampanyaAdiOku("1.000 TL ve Üzeri 100 TL İndirim"), tl(100, 1000));
+  assert.deepEqual(kampanyaAdiOku("Yılbaşı fırsatı"), yuzde(0));
+});
+
+const kampanya = (x: Partial<Promosyon>): Promosyon => ({ id: "1", tur: "kampanya", ad: "Sepet", trendyol_id: null, karar: "katildi", baslangic: "2027-01-01", bitis: "2027-01-10", katman: null, ayrinti: {}, urunler: [{ barkod: "A", fiyat: 1000, musteri: 900 }], ...x });
+
+test("katılınan kampanyanın fiyatı sonraki 10 gün referans olur", () => {
+  const gecmis = [{ fiyat: 1000, zaman: "2026-12-01T12:00:00+03:00" }];
+  const bak = (p: Partial<Promosyon>, barkod: string, gun: string) => yasalReferans(gecmis, [kampanya(p)], barkod, gun)?.fiyat;
+  assert.equal(bak({}, "A", "2027-01-20"), 900);
+  assert.equal(bak({}, "A", temizTarih("2027-01-10")), 1000);
+  assert.equal(bak({}, "B", "2027-01-20"), 1000);
+  assert.equal(bak({ karar: "bekliyor" }, "A", "2027-01-20"), 1000);
+  assert.equal(bak({ tur: "kupon" }, "A", "2027-01-20"), 1000);
+});
+
+test("en kötü durumda aynı türden en pahalısı, farklı türlerin hepsi alınır", () => {
+  const k = enKotuKatmanlar(1000, [
+    { tur: "kampanya", ad: "Sepet", katman: tl(50, 500, 40) }, { tur: "kampanya", ad: "Sepet 2", katman: tl(50, 500) },
+    { tur: "kampanya", ad: "Trendyol Plus Ek", katman: yuzde(8, 25) }, { tur: "kupon", ad: "Takip", katman: yuzde(5) }, { tur: "kupon", ad: "Hedef", katman: tl(100, 1000) },
+  ]);
+  assert.deepEqual(k, [tl(50, 500), yuzde(8, 25), tl(100, 1000)]);
+});

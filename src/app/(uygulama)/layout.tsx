@@ -9,6 +9,7 @@ const sayfalar = [
   ["/guncelle", "Trendyol güncelle"],
   ["/etiket", "Etiket"],
   ["/olculer", "Fiyat ve kâr"],
+  ["/kampanya", "Kampanya"],
   ["/mockup", "Mockup"],
   ["/linkler", "Görsel linkleri"],
   ["/ice-aktar", "İçe aktar"],

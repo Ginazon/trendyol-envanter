@@ -1,6 +1,6 @@
 # Woodretro Trendyol Envanter Sistemi — Yol Haritası
 
-Son güncelleme: 30.12.2026
+Son güncelleme: 31.12.2026
 
 Bu dosya projenin kapsamını ve sırasını belirler. Burada yazmayan bir iş yapılmaz; yeni fikirler en alttaki **Sonra** listesine eklenir. Kararların gerekçeleri [KARARLAR.md](KARARLAR.md) dosyasındadır.
 
@@ -12,7 +12,7 @@ Trendyol'daki kanvas tablo işini tek bir web uygulamasından yürütmek. Önem 
 2. **Hızlı listeleme:** İlk ay onlarca tasarımı Trendyol'a yüklemek.
 3. **Ölçü bazında fiyat:** Fiyatları ölçüye göre yönetip bütün tasarımlara tek Excel'le uygulamak.
 4. **Doğru kâr:** Kargo tarifesi, komisyon ve vergilerle gerçek kârı görmek; kâr hedefinin altına düşenleri yakalamak.
-5. **Kampanya kontrolü:** Trendyol tekliflerinin kâr mı zarar mı ettiğini hızla görmek.
+5. **Kampanya kontrolü:** Trendyol tekliflerinin ve kuponların kâr mı zarar mı ettiğini, indirimin yasal kurala uyup uymadığını hızla görmek.
 
 ## Kapsam dışı (yapılmayacaklar)
 
@@ -137,14 +137,15 @@ Satış fiyatı **P** (KDV dahil), KDV %20, komisyon oranı **c**, iade oranı *
 - Net kâr gelir vergisinden önceki kârdır.
 - Doğrulanacak varsayım: komisyon KDV dahil fiyattan hesaplanıyor ve komisyon tutarının içinde KDV var.
 
-### Aşama 5 — Kampanya kontrolü
-- Teklifler panelden kopyalanamadığı için elle girilir; giriş klavyeyle hızlı olmalı. Varyant veya ölçü seçilir, her satıra fiyat ve komisyon % yazılır, Enter ile sonraki satıra geçilir.
-- Her teklifin net kârı, kâr oranı ve kâr / zarar sonucu yazarken anında görünür.
-- Aynı teklif birden çok varyant için geçerliyse tek seferde uygulanabilir.
-- Teklifler ve kararınız (kabul / ret) tarihle saklanır.
+### Aşama 5 — Kampanya yönetimi
+- **5a Hesaplayıcı:** Ürün veya ölçü seçilir; her satıra teklif fiyatı ve komisyon % yazılır (Ürün Komisyon Tarifeleri'ndeki 4 fiyat aralığı gibi), Enter ile sonraki kutuya geçilir. Üstüne binen sepet indirimi, X al Y öde ve kupon da girilir. Net kâr, kâr oranı ve sonuç yazarken görünür. Aynı indirimin bütün ölçülerdeki etkisi ve ölçü başına verilebilecek en yüksek indirim listelenir.
+- **5b Yasal fiyat kontrolü (K-56):** Trendyol'daki fiyat değişiklikleri kaydedilir. Teklifin gerçek indirim oranı son 10 günün en düşük fiyatına göre gösterilir; art arda kampanyada uyarı verilir ve normal fiyatın yeniden referans olacağı tarih hesaplanır.
+- **5c Kayıt ve Excel:** Trendyol'un `coklu-kampanya` dosyası yüklenir; uygun kanvas ürünler kâr ve yasal kontrolle listelenir, seçilenlerin fiyatı yazılmış dosya iner (K-57). Kupon, açılmadan önce bütün ölçülerdeki kârı ve toplam yüküyle denenir. Kampanya, kupon ve teklifler tarih ve kararla (katıldım / katılmadım) saklanır.
 - Ekran telefonda rahat kullanılır.
 
-**Bitti ölçütü:** 5 tekliflik bir değerlendirme telefondan bir dakikadan kısa sürede yapılabiliyor.
+**Bitti ölçütü:** 5 tekliflik bir değerlendirme telefondan bir dakikadan kısa sürede yapılabiliyor; bir kampanya katılım dosyası Trendyol'da kabul edilmiş; fiyatı yakın zamanda düşmüş bir üründe yasal uyarı görünüyor.
+
+> Durum (31.12.2026): 5a, 5b ve 5c yazıldı; 0006 kurulumu canlıda çalıştırılacak. Komisyon tarifesi, etiket ve flaş Excel'leri şablon gelince eklenir. Doğrulanacak: kupon ve sepet indiriminde komisyonun indirimli tutardan kesildiği (ikincil kaynak), Trendyol'un karşıladığı payın komisyona etkisi.
 
 ### Aşama 6 — Yapay zekâ metin önerisi ve prompt kütüphanesi
 - Şablonla yazılan başlık ve açıklamanın yanında "yapay zekâ ile öner" düğmesi: tablo görseli ve tasarım adından Türkçe başlık ve açıklama. Öneri onaylanmadan kaydedilmez (K-11).
