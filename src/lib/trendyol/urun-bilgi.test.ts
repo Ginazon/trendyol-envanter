@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as XLSX from "xlsx";
-import { aciklamaDuzelt, bilgiSorunu, urunBilgiOku, urunBilgiYaz } from "./urun-bilgi.ts";
+import { aciklamaDuzelt, bilgiSorunu, urunBilgiOku, urunBilgiYaz, urunDosyasiKur } from "./urun-bilgi.ts";
 
 const g = (n: number) => `https://cdn.dsmcdn.com/${n}.jpg`;
 const basliklar = ["Barkod", "Model Kodu", "Ürün Adı", "Ürün Açıklaması", "Desi", ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `Görsel ${n}`), "Durum"];
@@ -32,4 +33,16 @@ test("hatalı bilgi ve dosya reddedilir", () => {
   assert.match(bilgiSorunu(a, { ...a, gorseller: a.gorseller.with(7, "bozuk") })!, /görsel 8/);
   assert.equal(aciklamaDuzelt("80 x 120; mat.; Asılır!;"), "80 x 120; mat. Asılır!");
   assert.throws(() => urunBilgiOku(yap([["Barkod"], ["A"]])), /ürün listesi/);
+});
+
+test("saklanan satırlardan Trendyol dosyası yeniden kurulur", () => {
+  const sablon = new Uint8Array(readFileSync(new URL("./sablon/urun-bilgi.xlsx", import.meta.url)));
+  const kayit = (barkod: string) => ({ "Partner ID": "1", Barkod: barkod, "Model Kodu": "A", "Ürün Adı": "Tablo & $& <1>", "Ürün Açıklaması": "&quot;Ad&quot; tablo.; Son.;", Desi: "5.0", "Görsel 1": g(1), Menşei: "TR" });
+  const kurulan = urunDosyasiKur(sablon, [kayit("A-1"), kayit("A-2")]);
+  const satirlar = XLSX.utils.sheet_to_json<Record<string, string>>(XLSX.read(kurulan, { type: "array" }).Sheets["Ürünler"], { defval: "" });
+  assert.equal(satirlar.length, 2);
+  assert.deepEqual(Object.fromEntries(Object.entries(satirlar[1]).filter(([, v]) => v)), kayit("A-2"));
+  const [a] = urunBilgiOku(kurulan);
+  assert.deepEqual([a.baslik, a.aciklama, a.satirlar.length], ["Tablo & $& <1>", '"Ad" tablo. Son.', 2]);
+  assert.equal(urunBilgiYaz(kurulan, new Map([["A", { ...a, baslik: "Yeni" }]]), new Map()).satirSayisi, 2);
 });

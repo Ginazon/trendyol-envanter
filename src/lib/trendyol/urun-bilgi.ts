@@ -38,6 +38,19 @@ function oku(dosya: Uint8Array) {
   return { modeller, sutun: (ad: string) => XLSX.utils.encode_col(basliklar.indexOf(ad)) };
 }
 
+/** İçe aktarmada saklanan satırlardan "Ürünleriniz" dosyasını yeniden kurar; sablon, dosyanın boş halidir (K-59). */
+export function urunDosyasiKur(sablon: Uint8Array, kayitlar: Record<string, string | number>[]): Uint8Array {
+  const parcalar = unzipSync(sablon);
+  const kitap = XLSX.read(sablon, { type: "array" });
+  const basliklar = XLSX.utils.sheet_to_json<string[]>(kitap.Sheets[kitap.SheetNames[0]], { header: 1 })[0].map((h) => String(h).trim());
+  const satirlar = kayitlar.map((k, i) => {
+    const hucreler = basliklar.map((ad, s) => `<c r="${XLSX.utils.encode_col(s)}${i + 2}" t="inlineStr"><is><t xml:space="preserve">${xml(String(k[ad] ?? ""))}</t></is></c>`);
+    return `<row r="${i + 2}">${hucreler.join("")}</row>`;
+  });
+  const sayfa = strFromU8(parcalar[SAYFA]).replace("</sheetData>", () => `${satirlar.join("")}</sheetData>`);
+  return zipSync({ ...parcalar, [SAYFA]: strToU8(sayfa) });
+}
+
 /** Trendyol'dan indirilen "Ürünleriniz" dosyasındaki modeller; metin ve görseller modelin ilk satırından alınır. */
 export const urunBilgiOku = (dosya: Uint8Array): BilgiModeli[] => [...oku(dosya).modeller.values()];
 

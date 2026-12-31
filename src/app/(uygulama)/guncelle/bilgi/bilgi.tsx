@@ -1,55 +1,37 @@
 "use client";
 
 import { useState } from "react";
-import { gonder, gonderIndir } from "@/lib/indir";
+import { gonderIndir } from "@/lib/indir";
 import { MetinOnerisi } from "../../yeni/oneri";
-import type { BilgiSatiri } from "./dosya/route";
+import type { BilgiSatiri } from "@/lib/trendyol/bilgi-verisi";
 
 const YOL = "/guncelle/bilgi/dosya";
 const alan = "mt-1 block w-full rounded border border-stone-300 bg-white px-2 py-1.5";
 
-export function BilgiGuncelleme() {
-  const [dosya, setDosya] = useState<File | null>(null);
-  const [asil, setAsil] = useState<BilgiSatiri[]>([]);
-  const [urunler, setUrunler] = useState<BilgiSatiri[]>([]);
-  const [secili, setSecili] = useState<Record<string, boolean>>({});
+export function BilgiGuncelleme({ liste }: { liste: BilgiSatiri[] }) {
+  const [asil, setAsil] = useState(liste);
+  const [urunler, setUrunler] = useState(liste);
+  const [secili, setSecili] = useState<Record<string, boolean>>(() => Object.fromEntries(liste.map((u) => [u.model, u.desiFarki > 0])));
   const [bekliyor, setBekliyor] = useState(false);
   const [mesaj, setMesaj] = useState<{ tamam: boolean; metin: string } | null>(null);
 
-  async function calistir(is: () => Promise<string | null>) {
+  async function indir() {
     setBekliyor(true);
     setMesaj(null);
     try {
-      const metin = await is();
-      if (metin) setMesaj({ tamam: true, metin });
+      const form = new FormData();
+      form.set("degisimler", JSON.stringify(urunler.filter((u) => secili[u.model])));
+      const ad = await gonderIndir(YOL, form);
+      const yeni = urunler.map((u) => (secili[u.model] ? { ...u, desiFarki: 0 } : u));
+      setAsil(asil.map((a, i) => (secili[a.model] ? yeni[i] : a)));
+      setUrunler(yeni);
+      setSecili({});
+      setMesaj({ tamam: true, metin: `${ad} indi. Trendyol'da ürün bilgilerini güncellediğiniz ekrandan yükleyin.` });
     } catch (hata) {
       setMesaj({ tamam: false, metin: hata instanceof Error ? hata.message : "İşlem yapılamadı." });
     }
     setBekliyor(false);
   }
-
-  const sec = (secilen: File | null) =>
-    calistir(async () => {
-      setDosya(null);
-      setUrunler([]);
-      if (!secilen) return null;
-      const form = new FormData();
-      form.set("dosya", secilen);
-      const liste: BilgiSatiri[] = await (await gonder(YOL, form)).json();
-      setAsil(liste);
-      setUrunler(liste);
-      setSecili(Object.fromEntries(liste.map((u) => [u.model, u.desiFarki > 0])));
-      setDosya(secilen);
-      return liste.length ? null : "Dosyada yayında kanvas tasarım yok. Önce İçe aktar sayfasını kullanın.";
-    });
-
-  const indir = () =>
-    calistir(async () => {
-      const form = new FormData();
-      form.set("dosya", dosya!);
-      form.set("degisimler", JSON.stringify(urunler.filter((u) => secili[u.model])));
-      return `${await gonderIndir(YOL, form)} indi. Trendyol'da Ürünleriniz dosyasını indirdiğiniz ekrandan yükleyin.`;
-    });
 
   function degistir(model: string, yeni: Partial<BilgiSatiri>) {
     setUrunler(urunler.map((u) => (u.model === model ? { ...u, ...yeni } : u)));
@@ -60,10 +42,7 @@ export function BilgiGuncelleme() {
   return (
     <div className="mt-6 space-y-4 text-sm">
       <div className="rounded-md border border-stone-200 bg-white p-4">
-        <label className="block font-medium">Ürünleriniz dosyası
-          <input type="file" accept=".xlsx" disabled={bekliyor} className="mt-1 block font-normal" onChange={(e) => sec(e.currentTarget.files?.[0] ?? null)} />
-        </label>
-        {dosya && <button onClick={indir} disabled={bekliyor || !adet} className="mt-4 rounded-md bg-stone-900 px-3 py-2 font-medium text-white hover:bg-stone-700 disabled:opacity-50">Güncelleme Excel&apos;ini indir ({adet} ürün)</button>}
+        <button onClick={indir} disabled={bekliyor || !adet} className="rounded-md bg-stone-900 px-3 py-2 font-medium text-white hover:bg-stone-700 disabled:opacity-50">Güncelleme Excel&apos;ini indir ({adet} ürün)</button>
         {bekliyor && <p className="mt-3 text-stone-500">Çalışıyor…</p>}
         {mesaj && <p role="status" className={`mt-3 ${mesaj.tamam ? "text-green-700" : "text-red-700"}`}>{mesaj.metin}</p>}
       </div>
