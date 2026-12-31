@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const { supabase } = await oturumZorunlu();
   const hata = (mesaj: string, status: number) => Response.json({ hata: mesaj }, { status });
   const form = await request.formData();
-  const veri = await karlilikVerisi(supabase, { bas: form.get("bas"), bit: form.get("bit") });
+  const veri = await karlilikVerisi(supabase, { bas: form.get("bas"), bit: form.get("bit"), tum: form.get("tum") });
   if (!veri || veri === "kurulum") return hata("Veriler okunamadı, tekrar deneyin.", 500);
   if (!veri.donem.sayi.tamam && !veri.reklamlar.some((r) => r.rapor)) return hata("Bu dönemde yorumlanacak veri yok.", 400);
   try {

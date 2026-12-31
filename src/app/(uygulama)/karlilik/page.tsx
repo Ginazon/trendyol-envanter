@@ -4,14 +4,14 @@ import { EN_AZ_KULLANIM } from "@/lib/kupon";
 import { oturumZorunlu } from "@/lib/oturum";
 import { para } from "@/lib/sayi";
 import { alan, koyuDugme, tarihYaz, yuzde } from "../kampanya/ortak";
-import { AyarDugmesi, Raporlar } from "./raporlar";
+import { AyarDugmesi, DonemiSil, Raporlar } from "./raporlar";
 import { Reklamlar } from "./reklamlar";
 
-export default async function Karlilik({ searchParams }: { searchParams: Promise<{ bas?: string; bit?: string }> }) {
+export default async function Karlilik({ searchParams }: { searchParams: Promise<{ bas?: string; bit?: string; tum?: string }> }) {
   const { supabase } = await oturumZorunlu();
   const veri = await karlilikVerisi(supabase, await searchParams);
   if (!veri || veri === "kurulum") return <p role="alert" className="text-sm text-red-700">{veri ? "Kârlılık tabloları henüz kurulmadı (0007 ve 0008)." : "Veriler okunamadı."}</p>;
-  const { donem: d, iadeler: ia, bas, bit, yuklu } = veri;
+  const { donem: d, iadeler: ia, bas, bit, tum, yuklu } = veri;
   const b = d.bilinen;
   const eksi = (n: number) => (n ? `−${para(n)}` : para(0));
   return (
@@ -19,15 +19,17 @@ export default async function Karlilik({ searchParams }: { searchParams: Promise
       <h1 className="text-xl font-semibold">Kârlılık</h1>
       <p className="mt-1 max-w-3xl text-sm text-stone-600">Trendyol&apos;dan indirdiğiniz sipariş, iade ve reklam raporlarıyla gerçek kâr. Reklam gideri, satılan bütün ürünlere eşit paylaştırılır.</p>
       <div className="mt-6 space-y-6 text-sm">
-        <Raporlar bas={bas} bit={bit} yorumlanir={d.sayi.tamam > 0 || veri.reklamlar.some((r) => r.rapor)} />
+        <Raporlar bas={bas} bit={bit} tum={tum} yorumlanir={d.sayi.tamam > 0 || veri.reklamlar.some((r) => r.rapor)} />
 
         <section className="space-y-4 rounded-md border border-stone-200 bg-white p-4">
-          <form key={`${bas}${bit}`} className="flex flex-wrap items-end gap-3">
+          <form key={`${bas}${bit}${tum}`} className="flex flex-wrap items-end gap-3">
             <label className="text-stone-600">Dönem başı<input type="date" name="bas" defaultValue={bas} required className={alan} /></label>
             <label className="text-stone-600">Dönem sonu<input type="date" name="bit" defaultValue={bit} required className={alan} /></label>
+            <label className="flex items-center gap-2 py-2"><input type="checkbox" name="tum" value="1" defaultChecked={tum} /> Eski ürünleri de kat</label>
             <button className={koyuDugme}>Göster</button>
             <span className="py-2 text-stone-500">{yuklu ? `Yüklü siparişler: ${tarihYaz(yuklu.ilk)} – ${tarihYaz(yuklu.son)}` : "Henüz sipariş raporu yüklenmedi."}</span>
           </form>
+          {veri.gizlenen > 0 && <p className="text-stone-600">Yalnızca yeni ürünler hesaplandı; eski ürünlere ait {veri.gizlenen} sipariş satırı katılmadı.</p>}
           {yuklu && (bas < yuklu.ilk || bit > yuklu.son) && <p className="text-amber-800">Bu dönemin bir kısmında yüklü sipariş yok; sonuç eksik olabilir.</p>}
           <div className="grid gap-6 sm:grid-cols-2">
             <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1">
@@ -47,7 +49,7 @@ export default async function Karlilik({ searchParams }: { searchParams: Promise
                   <dt className="text-stone-600">Maliyete göre</dt><dd className="text-right">{yuzde(b.oran)}</dd>
                   <dt className="col-span-2 text-stone-500">Komisyon, kargo, hizmet bedeli ve reklam payı da düşülmüştür. Bugünkü maliyetlerle, gelir vergisinden önce.</dt>
                 </>
-              ) : <dd className="col-span-2 text-stone-600">Bu dönemde yeni ürünlerinizden teslim edilen yok. Eski ürünlerin maliyeti sistemde olmadığı için net kâr yazılmaz.</dd>}
+              ) : <dd className="col-span-2 text-stone-600">Bu dönemde maliyeti bilinen ürün teslim edilmedi; net kâr yazılamaz.</dd>}
             </dl>
           </div>
           {(d.sayi.bekliyor > 0 || d.sayi.iade > 0 || d.sayi.iptal > 0) && <p className="text-stone-600">Hesaba girmeyenler: {[d.sayi.bekliyor && `${d.sayi.bekliyor} teslim edilmemiş veya kargosu faturalanmamış`, d.sayi.iade && `${d.sayi.iade} iade`, d.sayi.iptal && `${d.sayi.iptal} iptal`].filter(Boolean).join(", ")} ürün.</p>}
@@ -99,6 +101,7 @@ export default async function Karlilik({ searchParams }: { searchParams: Promise
           {(ia.tazmin > 0 || ia.bekleyen > 0 || ia.siparissiz > 0) && <p className="text-stone-600">Orana girmeyenler: {[ia.tazmin && `${ia.tazmin} kargo tazmini`, ia.bekleyen && `${ia.bekleyen} onaylanmamış`, ia.siparissiz && `${ia.siparissiz} siparişi yüklü olmayan`].filter(Boolean).join(", ")} iade.</p>}
         </section>
         <Reklamlar reklamlar={veri.reklamlar} />
+        <DonemiSil key={`sil${bas}${bit}`} bas={bas} bit={bit} donem={`${tarihYaz(bas)} – ${tarihYaz(bit)}`} silinecek={veri.silinecek} />
       </div>
     </>
   );

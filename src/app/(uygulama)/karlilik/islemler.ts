@@ -102,6 +102,20 @@ export async function reklamSil(id: string): Promise<Sonuc> {
   return { tamam: true, mesaj: "Kayıt silindi." };
 }
 
+/** Dönemin siparişlerini, iadelerini ve o dönemde başlayıp raporu gelmiş reklamları siler. Raporu gelmemiş elle kayıt kalır. */
+export async function donemiSil(bas: string, bit: string): Promise<Sonuc> {
+  const { supabase } = await oturumZorunlu();
+  if (!tarihMi(bas) || !tarihMi(bit) || bas > bit) return { tamam: false, mesaj: "Dönem okunamadı; hiçbir şey silinmedi." };
+  const sonuclar = await Promise.all([
+    supabase.from("siparisler").delete().gte("tarih", bas).lte("tarih", bit),
+    supabase.from("iadeler").delete().gte("siparis_tarihi", bas).lte("siparis_tarihi", bit),
+    supabase.from("reklamlar").delete().gte("baslangic", bas).lte("baslangic", bit).not("rapor", "is", null),
+  ]);
+  revalidatePath("/karlilik");
+  if (sonuclar.some((s) => s.error)) return { tamam: false, mesaj: "Kayıtların bir kısmı silinemedi, tekrar deneyin." };
+  return { tamam: true, mesaj: "Dönemin kayıtları silindi." };
+}
+
 /** Dönemden çıkan reklam payını veya iade oranını fiyat ayarına yazar; diğer ayarlara dokunmaz. */
 export async function ayaraYaz(alan: "reklam" | "iade", deger: number): Promise<Sonuc> {
   const { supabase } = await oturumZorunlu();

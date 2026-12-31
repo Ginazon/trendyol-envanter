@@ -34,6 +34,9 @@ export function donemHarcamasi(r: Reklam, bas: string, bit: string): number {
   return s < b ? 0 : (r.rapor.harcanan * gunSayisi(b, s)) / gunSayisi(r.baslangic, son);
 }
 
+/** Reklamın bütün ürünleri eski ürünse true. Ürünü bilinmeyen reklam ortak gider sayılır (K-64). */
+export const eskiReklamMi = (r: Pick<Reklam, "rapor">, eskiIcerikler: Set<string>) => Boolean(r.rapor?.icerikler.length) && r.rapor!.icerikler.every((i) => eskiIcerikler.has(i));
+
 export type SiparisDurumu = "tamam" | "bekliyor" | "iade" | "iptal";
 export function siparisDurumu({ durum, kargo }: Pick<Siparis, "durum" | "kargo">): SiparisDurumu {
   const d = durum.toLocaleLowerCase("tr");

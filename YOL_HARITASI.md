@@ -162,6 +162,7 @@ Satış fiyatı **P** (KDV dahil), KDV %20, komisyon oranı **c**, iade oranı *
 - **Sipariş raporu:** Trendyol sipariş Excel'i yüklenir; gerçek komisyon, indirim ve faturalanan kargo okunur. Tekrar yüklenen sipariş çoğalmaz.
 - **Dönem kârlılığı:** Seçilen tarih aralığında ciro, komisyon, kargo, hizmet bedeli, reklam, maliyet ve net kâr; ürün ürün ve toplam. Maliyeti bilinmeyen ürün ayrı gösterilir, kârı uydurulmaz.
 - **İadeler (K-63):** İade raporu yüklenir (iade edilen sipariş, sipariş raporunda "Teslim Edildi" kalır; gerçek raporla doğrulandı); tasarım başına iade oranı, sebepleri ve gideri görünür. Gerçek iade oranı tek tuşla fiyat hesabına yazılabilir.
+- **Yalnızca yeni ürünler (K-64):** Eski ürünler varsayılan olarak hesaba girmez; dönemin kayıtları sayfadan silinebilir.
 - **Reklam payı:** Dönemin reklam gideri ÷ teslim edilen adet. Tek tuşla fiyat hesabına yazılır; bütün kâr ve kampanya hesapları bunu düşer.
 - Yapay zekâ sonucu yorumlar; sayıları kod hesaplar.
 

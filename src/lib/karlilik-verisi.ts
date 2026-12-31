@@ -2,7 +2,7 @@ import "server-only";
 import { karHesapla } from "./fiyat";
 import { fiyatVerisi } from "./fiyat-verisi";
 import { giderBul } from "./kampanya";
-import { type BarkodBilgisi, donemHarcamasi, donemKari, type Iade, iadeOzeti, type Reklam, reklamSonu, reklamSonucu, type Siparis } from "./karlilik";
+import { type BarkodBilgisi, donemHarcamasi, donemKari, eskiReklamMi, type Iade, iadeOzeti, type Reklam, reklamSonu, reklamSonucu, type Siparis } from "./karlilik";
 import type { sunucuIstemcisi } from "./supabase/sunucu";
 
 type Istemci = Awaited<ReturnType<typeof sunucuIstemcisi>>;
@@ -21,8 +21,8 @@ async function hepsi<T>(sorgu: (bas: number, son: number) => PromiseLike<{ data:
   }
 }
 
-/** Kârlılık ekranının verisi. Dönem verilmezse son siparişin ayı alınır. "kurulum": tablolar henüz yok. */
-export async function karlilikVerisi(supabase: Istemci, istenen: { bas?: unknown; bit?: unknown }) {
+/** Kârlılık ekranının verisi. Dönem verilmezse son siparişin ayı alınır. tum: "1" değilse eski ürünler hesaba girmez (K-64). "kurulum": tablolar henüz yok. */
+export async function karlilikVerisi(supabase: Istemci, istenen: { bas?: unknown; bit?: unknown; tum?: unknown }) {
   const [veri, varyantlar, reklamlar, ilk, son] = await Promise.all([
     fiyatVerisi(supabase),
     hepsi<VaryantSatiri>((a, b) => supabase.from("varyantlar").select("barkod, olcu_id, trendyol_link, tasarimlar(ad)").order("barkod").range(a, b)),
@@ -39,23 +39,28 @@ export async function karlilikVerisi(supabase: Istemci, istenen: { bas?: unknown
   const secili = gecerli(istenen.bas) && gecerli(istenen.bit) && istenen.bas <= istenen.bit;
   const bas = secili ? (istenen.bas as string) : `${ay}-01`;
   const bit = secili ? (istenen.bit as string) : new Date(Date.UTC(y, a, 0)).toISOString().slice(0, 10);
-  const [siparisler, iadeler] = await Promise.all([
+  const [butunSiparisler, butunIadeler] = await Promise.all([
     hepsi<Siparis>((x, z) => supabase.from("siparisler").select("paket, siparis_no, barkod, tarih, durum, urun, adet, tutar, indirim, komisyon, kargo").gte("tarih", bas).lte("tarih", bit).order("paket").order("barkod").range(x, z)),
     hepsi<Iade>((x, z) => supabase.from("iadeler").select("siparis_no, barkod, iade_tarihi, siparis_tarihi, sebep, durum, urun, adet, kargo").gte("siparis_tarihi", bas).lte("siparis_tarihi", bit).order("siparis_no").order("barkod").order("iade_tarihi").range(x, z)),
   ]);
   // 0008 çalışmadıysa iade tablosu ve sipariş numarası sütunu yoktur.
-  if (!siparisler || !iadeler) return "kurulum" as const;
+  if (!butunSiparisler || !butunIadeler) return "kurulum" as const;
 
   const olcu = Object.fromEntries(veri.olculer.map((o) => [o.id, o]));
   const barkodlar: BarkodBilgisi = {};
-  const bizim = new Set<string>();
+  // Eski ürünler de içe aktarılmıştır; yeni ürünü kanvas ölçüsüne bağlı olması ayırır.
+  const [yeniBarkodlar, bizim, eski] = [new Set<string>(), new Set<string>(), new Set<string>()];
   for (const v of varyantlar) {
     const o = v.olcu_id ? olcu[v.olcu_id] : undefined;
     barkodlar[v.barkod] = { ad: `${v.tasarimlar.ad}${o ? ` ${o.yukseklik} × ${o.en}` : ""}`, tasarim: v.tasarimlar.ad, maliyet: o?.maliyet ?? null };
     const icerik = v.trendyol_link?.match(/-p-(\d+)/)?.[1];
-    if (icerik) bizim.add(icerik);
+    if (v.olcu_id) yeniBarkodlar.add(v.barkod);
+    if (icerik) (v.olcu_id ? bizim : eski).add(icerik);
   }
-  const reklamGideri = reklamlar.reduce((t, r) => t + donemHarcamasi(r, bas, bit), 0);
+  const tum = istenen.tum === "1";
+  const [siparisler, iadeler] = tum ? [butunSiparisler, butunIadeler] : [butunSiparisler.filter((s) => yeniBarkodlar.has(s.barkod)), butunIadeler.filter((i) => yeniBarkodlar.has(i.barkod))];
+  const sayilan = (r: Reklam) => (tum || !eskiReklamMi(r, eski) ? donemHarcamasi(r, bas, bit) : 0);
+  const reklamGideri = reklamlar.reduce((t, r) => t + sayilan(r), 0);
   const donem = donemKari(siparisler, iadeler, reklamGideri, barkodlar, veri.ayar);
 
   // Yeterli satış yoksa kâr oranı bugünkü fiyat ve giderlerden tahmin edilir.
@@ -65,14 +70,17 @@ export async function karlilikVerisi(supabase: Istemci, istenen: { bas?: unknown
   });
   const karOrani = donem.karOrani ?? (planli.length ? planli.reduce((t, n) => t + n, 0) / planli.length : null);
   return {
-    bas, bit, yuklu, donem,
+    bas, bit, tum, yuklu, donem,
+    gizlenen: butunSiparisler.length - siparisler.length,
+    /** "Bu dönemin kayıtlarını sil" ile silinecekler; eski ürünler de dahildir. */
+    silinecek: { siparis: butunSiparisler.length, iade: butunIadeler.length, reklam: reklamlar.filter((r) => r.rapor && r.baslangic >= bas && r.baslangic <= bit).length },
     iadeler: iadeOzeti(siparisler, iadeler, barkodlar, veri.ayar.kdv),
     kayitliPay: veri.ayar.reklam,
     kayitliIade: veri.ayar.iade,
     reklamlar: reklamlar.map((r) => {
       // Kâr yalnızca reklamdaki bütün ürünler kanvas listesindeyse tahmin edilir.
       const tanidik = Boolean(r.rapor?.icerikler.length) && r.rapor!.icerikler.every((i) => bizim.has(i));
-      return { ...r, sonGun: reklamSonu(r), donemde: Math.round(donemHarcamasi(r, bas, bit) * 100) / 100, sonuc: r.rapor && reklamSonucu(r.rapor, tanidik ? karOrani : null) };
+      return { ...r, sonGun: reklamSonu(r), donemde: Math.round(sayilan(r) * 100) / 100, sonuc: r.rapor && reklamSonucu(r.rapor, tanidik ? karOrani : null) };
     }),
   };
 }

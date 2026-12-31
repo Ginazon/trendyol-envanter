@@ -6,16 +6,16 @@ import type { KarlilikYorumu } from "@/lib/gemini/karlilik-yorumu";
 import { gonder } from "@/lib/indir";
 import type { Sonuc } from "../form";
 import { acikDugme } from "../kampanya/ortak";
-import { ayaraYaz, iadeleriKaydet, reklamRaporuKaydet, siparisleriKaydet } from "./islemler";
+import { ayaraYaz, donemiSil, iadeleriKaydet, reklamRaporuKaydet, siparisleriKaydet } from "./islemler";
 
 const PARCA = 500;
 
-export function Raporlar({ bas, bit, yorumlanir }: { bas: string; bit: string; yorumlanir: boolean }) {
+export function Raporlar({ bas, bit, tum, yorumlanir }: { bas: string; bit: string; tum: boolean; yorumlanir: boolean }) {
   const router = useRouter();
   const [is, setIs] = useState<"yukle" | "yorum" | null>(null);
   const [mesaj, setMesaj] = useState<Sonuc>(null);
   const [yorum, setYorum] = useState<(KarlilikYorumu & { donem: string }) | null>(null);
-  const donem = `${bas}/${bit}`;
+  const donem = `${bas}/${bit}/${tum}`;
 
   async function calistir(ad: "yukle" | "yorum", yap: () => Promise<string>) {
     setIs(ad);
@@ -64,6 +64,7 @@ export function Raporlar({ bas, bit, yorumlanir }: { bas: string; bit: string; y
       const form = new FormData();
       form.set("bas", bas);
       form.set("bit", bit);
+      if (tum) form.set("tum", "1");
       setYorum({ ...(await (await gonder("/karlilik/yorum", form)).json()), donem });
       return "Yorum hazır.";
     });
@@ -102,5 +103,20 @@ export function AyarDugmesi({ alan, deger }: { alan: "reklam" | "iade"; deger: n
       <button type="button" disabled={bekliyor || sonuc?.tamam} onClick={() => baslat(async () => setSonuc(await ayaraYaz(alan, deger)))} className={acikDugme}>Fiyat hesabına yaz</button>
       {sonuc && <span role="status" className={sonuc.tamam ? "text-green-700" : "text-red-700"}>{sonuc.mesaj}</span>}
     </>
+  );
+}
+
+/** Seçili dönemin yüklenen kayıtlarını onayla siler. */
+export function DonemiSil({ bas, bit, donem, silinecek: s }: { bas: string; bit: string; donem: string; silinecek: { siparis: number; iade: number; reklam: number } }) {
+  const [sonuc, setSonuc] = useState<Sonuc>(null);
+  const [bekliyor, baslat] = useTransition();
+  const ozet = `${s.siparis} sipariş satırı, ${s.iade} iade ve ${s.reklam} reklam raporu`;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {s.siparis + s.iade + s.reklam > 0 && (
+        <button type="button" disabled={bekliyor} onClick={() => confirm(`${donem} dönemindeki ${ozet} kalıcı olarak silinsin mi? Eski ve yeni ürünlerin kayıtları birlikte silinir.`) && baslat(async () => setSonuc(await donemiSil(bas, bit)))} className="text-red-700 underline disabled:opacity-50">Bu dönemin kayıtlarını sil ({ozet})</button>
+      )}
+      {sonuc && <span role="status" className={sonuc.tamam ? "text-green-700" : "text-red-700"}>{sonuc.mesaj}</span>}
+    </div>
   );
 }

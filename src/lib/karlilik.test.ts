@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { varsayilanAyar } from "./fiyat.ts";
-import { donemHarcamasi, donemKari, type Iade, iadeOzeti, type Reklam, type ReklamRaporu, reklamSonu, reklamSonucu, type Siparis, siparisDurumu } from "./karlilik.ts";
+import { donemHarcamasi, donemKari, eskiReklamMi, type Iade, iadeOzeti, type Reklam, type ReklamRaporu, reklamSonu, reklamSonucu, type Siparis, siparisDurumu } from "./karlilik.ts";
 
 const ayar = { ...varsayilanAyar, hizmet: 12, iade: 5, reklam: 99 };
 const s = (x: Partial<Siparis>): Siparis => ({ paket: "1", siparis_no: "S1", barkod: "A", tarih: "2027-01-05", durum: "Teslim Edildi", urun: "Eski", adet: 1, tutar: 1300, indirim: 100, komisyon: 20, kargo: 120, ...x });
@@ -39,6 +39,11 @@ test("reklam harcaması dönemle kesişen günlere yazılır", () => {
   assert.equal(reklamSonu(r({ bitis: null })), "2027-01-01");
   // Süren reklamda harcama rapor gününe kadardır.
   assert.equal(reklamSonu(r({ rapor_zamani: "2027-01-04T10:00:00Z" })), "2027-01-04");
+});
+
+test("yalnızca bütün ürünleri eski olan reklam ayrılır", () => {
+  const mi = (...icerikler: string[]) => eskiReklamMi({ rapor: { ...rapor, icerikler } }, new Set(["1", "2"]));
+  assert.deepEqual([mi("1", "2"), mi("1", "9"), mi("9"), mi(), eskiReklamMi({ rapor: null }, new Set())], [true, false, false, false, false]);
 });
 
 test("reklam sonucu az veride hüküm vermez, harcamasını çıkarmayan zarardır", () => {
