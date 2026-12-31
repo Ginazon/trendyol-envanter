@@ -3,11 +3,12 @@ import * as XLSX from "xlsx";
 import { desi } from "../desi.ts";
 import { satisFiyati } from "../fiyat.ts";
 import { dosyaKoku } from "../mockup/yerlesim.ts";
+
+export { EN_UZUN_MODEL } from "../mockup/yerlesim.ts";
 import { GORSEL_SAYISI } from "./linkler.ts";
 
 /** Yeni ürünlerin model kodu: büyük harf, rakam ve tire. Barkodun başı da budur (K-42). */
 export const modelKoduYap = (yazi: string) => dosyaKoku(yazi).toUpperCase();
-export const EN_UZUN_MODEL = 30;
 const uc = (n: number) => String(n).padStart(3, "0");
 export const barkodYap = (modelKodu: string, o: Olcu) => `${modelKodu}-${uc(o.yukseklik)}X${uc(o.en)}`;
 

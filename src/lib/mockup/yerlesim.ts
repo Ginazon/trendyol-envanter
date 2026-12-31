@@ -4,6 +4,8 @@ export const BOY = 1800;
 
 export type Dikdortgen = { x: number; y: number; en: number; boy: number };
 export type Olcu = { yukseklik: number; en: number };
+/** Ölçüler yatay saklanır (yükseklik < en); dikey tasarımda ikisi yer değiştirir (K-49). */
+export const yonlu = <T extends Olcu>(o: T, dikey: boolean | null): T => (dikey ? { ...o, yukseklik: o.en, en: o.yukseklik } : o);
 export type Kirpma = { x: number; y: number; yakinlik: number };
 
 /** Kaynağın içinden, verilen en/boy oranında en büyük parça. x ve y 0-1 arası konum, yakinlik >= 1. */
@@ -30,13 +32,14 @@ export function rehberHucresi(oda: { width: number; height: number }, kanepe: Ka
   const en = olcu.en * cm;
   const boy = olcu.yukseklik * cm;
   const merkezX = hucre.x + ((kanepe.sol + kanepe.sag) / 2) * k;
-  const merkezY = odaY + kanepe.ust * k - (12 + enYuksek / 2) * cm;
+  // Yatayda merkezler aynı hizadadır. Dikeyde fark çok büyük; küçük tablolar havada kalmasın diye kanepeye yaklaşır.
+  const merkezY = odaY + kanepe.ust * k - (12 + (olcu.yukseklik > olcu.en ? enYuksek / 4 + olcu.yukseklik / 4 : enYuksek / 2)) * cm;
   return { cm, oda: { x: hucre.x, y: odaY, en: hucre.en, boy: odaBoy }, tablo: { x: merkezX - en / 2, y: merkezY - boy / 2, en, boy } };
 }
 
-/** Resmin oranına en yakın serinin sırası. */
+/** Resmin oranına en yakın serinin sırası; dikey resimde yan çevrilmiş oranına bakılır. */
 export function enYakinSeri(oran: number, seriler: { olculer: Olcu[] }[]) {
-  const fark = seriler.map(({ olculer: [o] }) => Math.abs(Math.log(oran / (o.en / o.yukseklik))));
+  const fark = seriler.map(({ olculer: [o] }) => Math.abs(Math.log(Math.max(oran, 1 / oran) / (o.en / o.yukseklik))));
   return fark.indexOf(Math.min(...fark));
 }
 
@@ -45,3 +48,15 @@ const harfler: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş
 /** Trendyol linkinde bozulmayan, tasarıma özel dosya adı kökü. */
 export const dosyaKoku = (modelKodu: string) =>
   modelKodu.trim().toLocaleLowerCase("tr-TR").replace(/[çğıöşüâîû]/g, (h) => harfler[h]).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** Trendyol'da görsel dosyasının adı uzantısıyla en çok 40 karakter, barkod da en çok 40; ikisine de yer bırakır (K-47). */
+export const EN_UZUN_MODEL = 30;
+
+/** Dosya adından model kodu önerir; uzunsa kelime sınırından kısaltır. */
+export function modelOner(dosyaAdi: string) {
+  const ad = dosyaAdi.replace(/\.[^.]+$/, "");
+  const kok = dosyaKoku(ad);
+  if (kok.length <= EN_UZUN_MODEL) return ad;
+  const kisa = kok.slice(0, EN_UZUN_MODEL + 1);
+  return kisa.includes("-") ? kisa.slice(0, kisa.lastIndexOf("-")) : kok.slice(0, EN_UZUN_MODEL);
+}

@@ -34,6 +34,13 @@ export default async function YeniUrun() {
           {seriler.data.map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}
         </select>
       </label>
+      <label className="block">Yön
+        <select name="yon" required defaultValue={t ? (t.dikey ? "dikey" : "yatay") : ""} className={alan}>
+          <option value="" disabled>Seçin</option>
+          <option value="yatay">Yatay (ör. 80×120)</option>
+          <option value="dikey">Dikey (ör. 120×80)</option>
+        </select>
+      </label>
       {([["tema", "Tema", secenekler["Tema / Stil"]], ["renk", "Renk", secenekler["Web Color"]]] as const).map(([ad, etiket, degerler]) => (
         <label key={ad} className="block">{etiket}
           <select name={ad} required defaultValue={t?.[ad] ?? ""} className={alan}>
@@ -83,7 +90,7 @@ export default async function YeniUrun() {
             <input key={String(sorunlar.length > 0)} type="checkbox" name="id" value={t.id} form="indir" aria-label={`${t.model_kodu} seç`} disabled={sorunlar.length > 0} defaultChecked={!sorunlar.length} className="mt-1" />
             <details className="min-w-0 flex-1">
               <summary className="cursor-pointer">
-                <span className="font-medium">{t.model_kodu}</span> · {t.varyantlar.length} ölçü · {t.gorseller.filter(Boolean).length} görsel linki
+                <span className="font-medium">{t.model_kodu}</span> · {t.varyantlar.length} ölçü · {t.dikey ? "dikey" : "yatay"} · {t.gorseller.filter(Boolean).length} görsel linki
                 <span className="mt-0.5 block text-stone-600">{baslik} ({baslik.length}/{EN_UZUN_BASLIK})</span>
                 {sorunlar.length ? <span className="mt-0.5 block text-amber-700">Eksik: {sorunlar.join(", ")}</span> : <span className="mt-0.5 block text-green-700">Dosyaya hazır</span>}
               </summary>

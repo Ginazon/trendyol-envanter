@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   }
   try {
     const kaynak = Buffer.from(await resim.arrayBuffer());
-    const gorsel = await gorselUret(istem(tur, randomInt(1000), seri), { oran: "2:3", boyut: "2K", kaynak });
+    const gorsel = await gorselUret(istem(tur, randomInt(1000), seri, form?.get("yon") === "dikey"), { oran: "2:3", boyut: "2K", kaynak });
     const jpg = await sharp(gorsel).resize(EN, BOY, { fit: "cover" }).jpeg({ quality: 92 }).toBuffer();
     return new Response(new Uint8Array(jpg), { headers: { "content-type": "image/jpeg", "cache-control": "no-store" } });
   } catch (hata) {

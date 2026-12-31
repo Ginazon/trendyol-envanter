@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { yonlu } from "@/lib/mockup/yerlesim";
 import { oturumZorunlu } from "@/lib/oturum";
 import { ortamAl } from "@/lib/trendyol/sablon";
 import { barkodYap, baslikYaz, bilinmeyenAlanlar, boyutYaz, EN_UZUN_BASLIK, EN_UZUN_MODEL, metinAlanlari, modelKoduYap } from "@/lib/trendyol/yukleme";
@@ -34,7 +35,10 @@ export async function tasarimKaydet(_onceki: Sonuc, form: FormData): Promise<Son
   if (!seri.data) return olmadi("Seri seçin.");
   const { secenekler } = ortam.sablon;
 
-  const alanlar = { ad: al("ad"), tema: al("tema"), renk: al("renk"), baslik: al("baslik") || null, aciklama: al("aciklama") || null };
+  const yon = al("yon");
+  if (yon !== "yatay" && yon !== "dikey") return olmadi("Yatay veya dikey seçin.");
+  const dikey = yon === "dikey";
+  const alanlar = { dikey, ad: al("ad"), tema: al("tema"), renk: al("renk"), baslik: al("baslik") || null, aciklama: al("aciklama") || null };
   if (!alanlar.ad) return olmadi("Tablo adını yazın.");
   if (!secenekler["Tema / Stil"].includes(alanlar.tema) || !secenekler["Web Color"].includes(alanlar.renk)) return olmadi("Tema ve rengi listeden seçin.");
   const yabanci = [...bilinmeyenAlanlar(alanlar.baslik ?? "", metinAlanlari.baslik), ...bilinmeyenAlanlar(alanlar.aciklama ?? "", metinAlanlari.aciklama)];
@@ -57,13 +61,14 @@ export async function tasarimKaydet(_onceki: Sonuc, form: FormData): Promise<Son
   }
 
   const { id: tasarim_id, model_kodu } = tasarim;
-  const satirlar = seri.data.olculer.flatMap((o) => {
+  const olculer = seri.data.olculer.map((o) => yonlu(o, dikey));
+  const satirlar = olculer.flatMap((o) => {
     const boyut = boyutYaz(o, secenekler["Boyut/Ebat"]);
     const barkod = barkodYap(model_kodu, o);
     return boyut ? [{ tasarim_id, olcu_id: o.id, barkod, stok_kodu: barkod, boyut }] : [];
   });
-  const atlanan = seri.data.olculer.filter((o) => !boyutYaz(o, secenekler["Boyut/Ebat"]));
-  // Var olan barkod ve istisna fiyatı korunur; seri değiştiyse eski serinin ölçüleri gider.
+  const atlanan = olculer.filter((o) => !boyutYaz(o, secenekler["Boyut/Ebat"]));
+  // Var olan barkod ve istisna fiyatı korunur; seri veya yön değiştiyse eski ölçüler gider.
   const ekleme = await supabase.from("varyantlar").upsert(satirlar, { onConflict: "barkod", ignoreDuplicates: true });
   const temizlik = ekleme.error
     ? ekleme

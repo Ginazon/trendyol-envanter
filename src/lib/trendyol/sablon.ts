@@ -1,6 +1,7 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { yonlu } from "../mockup/yerlesim";
 import type { sunucuIstemcisi } from "../supabase/sunucu";
 import { type Ortam, type Sablon, sablonOku, varsayilanMetinler, type YeniTasarim } from "./yukleme";
 
@@ -29,16 +30,16 @@ export async function ortamAl(supabase: Istemci): Promise<Ortam | null> {
   };
 }
 
-export type Taslak = YeniTasarim & { id: string; seri_id: string | null };
+export type Taslak = YeniTasarim & { id: string; seri_id: string | null; dikey: boolean | null };
 
 /** Henüz Trendyol'a çıkmamış tasarımlar, ölçüleri küçükten büyüğe. */
 export async function taslaklariAl(supabase: Istemci): Promise<Taslak[] | null> {
   const { data, error } = await supabase
     .from("tasarimlar")
-    .select("id, model_kodu, ad, seri_id, tema, renk, baslik, aciklama, gorseller, varyantlar(barkod, istisna_fiyat, olcu:olculer(yukseklik, en, fiyat))")
+    .select("id, model_kodu, ad, seri_id, dikey, tema, renk, baslik, aciklama, gorseller, varyantlar(barkod, istisna_fiyat, olcu:olculer(yukseklik, en, fiyat))")
     .eq("durum", "taslak")
     .order("olusturma", { ascending: false });
   if (error) return null;
   const taslaklar = data as unknown as Taslak[];
-  return taslaklar.map((t) => ({ ...t, varyantlar: t.varyantlar.toSorted((a, b) => (a.olcu?.en ?? 0) - (b.olcu?.en ?? 0)) }));
+  return taslaklar.map((t) => ({ ...t, varyantlar: t.varyantlar.map((v) => ({ ...v, olcu: v.olcu && yonlu(v.olcu, t.dikey) })).toSorted((a, b) => (a.olcu?.en ?? 0) - (b.olcu?.en ?? 0)) }));
 }
