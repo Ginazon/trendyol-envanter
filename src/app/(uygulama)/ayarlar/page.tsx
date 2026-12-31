@@ -1,15 +1,18 @@
+import { fiyatVerisi } from "@/lib/fiyat-verisi";
 import { oturumZorunlu } from "@/lib/oturum";
 import { para } from "@/lib/sayi";
 import { Form } from "../form";
 import { varsayilanMetinler } from "@/lib/trendyol/yukleme";
+import { KargoYukle } from "./kargo";
 import { metinleriKaydet, sabitBilgileriKaydet } from "./islemler";
 
 export default async function Ayarlar() {
   const { supabase } = await oturumZorunlu();
-  const [bilgiler, tarife, sablonlar] = await Promise.all([
+  const [bilgiler, tarife, sablonlar, fiyat] = await Promise.all([
     supabase.from("sabit_bilgiler").select("anahtar, etiket, deger").order("sira"),
     supabase.from("kargo_tarifesi").select("firma, desi, ucret, gecerlilik").lte("desi", 60).order("desi"),
     supabase.from("ayarlar").select("deger").eq("anahtar", "metin_sablonlari").maybeSingle(),
+    fiyatVerisi(supabase),
   ]);
   const metinler = { ...varsayilanMetinler, ...sablonlar.data?.deger };
   const desiler = [...new Set(tarife.data?.map((t) => t.desi))];
@@ -48,6 +51,7 @@ export default async function Ayarlar() {
         <section className="rounded-md border border-stone-200 bg-white p-4">
           <h2 className="font-medium">Kargo tarifesi</h2>
           <p className="mb-3 text-sm text-stone-600">KDV hariç, TL. İlk 60 desi gösterilir{tarife.data?.[0] && `; ${new Date(tarife.data[0].gecerlilik).toLocaleDateString("tr-TR", { timeZone: "UTC" })} tarihinden beri geçerli`}.</p>
+          {fiyat && <KargoYukle ayar={fiyat.ayar} olculer={fiyat.olculer} gecerli={tarife.data?.[0]?.gecerlilik ?? null} bugun={new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" })} />}
           <div className="max-h-[32rem] overflow-y-auto">
             <table className="w-full text-right text-sm">
               <thead className="text-stone-500"><tr><th className="font-normal">Desi</th><th className="font-normal">TEX</th><th className="font-normal">Aras</th></tr></thead>

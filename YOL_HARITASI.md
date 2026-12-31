@@ -110,6 +110,7 @@ En önemli aşama (K-27). Baskı dosyası kısmı (2b) kapsamdan çıktı (K-39)
 - İade payı: ayarlarda "beklenen iade oranı %", başlangıçta %0 (K-19).
 - Her ölçü ve varyantta: satış fiyatı, net kâr, kâr oranı, **başa baş fiyatı** ve asgari kâr ayarına göre **asgari kabul fiyatı**.
 - **Kâr hedefinin altında** uyarı listesi: maliyet, tarife, komisyon veya fiyat değişince hedefin altına düşen ölçü ve varyantlar ana sayfada listelenir.
+- Kargo tarifesi değişince yeni PDF Ayarlar sayfasına yüklenir (K-66).
 - Hesap fonksiyonu için otomatik testler.
 
 **Bitti ölçütü:** Seçilen 5 ölçünün kârı elle yapılan hesapla kuruşu kuruşuna aynı; bir maliyet değiştirildiğinde etkilenen ölçüler uyarı listesinde görünüyor; bir siparişin hakediş detayı formülle karşılaştırılmış.
