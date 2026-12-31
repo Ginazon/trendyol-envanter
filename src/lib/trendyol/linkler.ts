@@ -55,3 +55,11 @@ export function linkleriEslestir(metin: string, modelKodlari: string[]): LinkSon
   }
   return { tam, sorunlar };
 }
+
+/** Görsel kutularındaki ilk sorun: bozuk ya da iki kez yazılmış link. Boş kutu sorun değildir. */
+export function gorselSorunu(gorseller: string[]): string | null {
+  const hatali = gorseller.flatMap((g, i) => (g && (!g.startsWith("https://") || /\s/.test(g) || !URL.canParse(g)) ? [i + 1] : []));
+  if (hatali.length) return `Tek bir https:// linki olmalı: görsel ${hatali.join(", ")}`;
+  const ayni = gorseller.flatMap((g, i) => (g && gorseller.indexOf(g) !== i ? [`${gorseller.indexOf(g) + 1} ve ${i + 1}`] : []));
+  return ayni.length ? `Aynı link iki kez yazılmış: görsel ${ayni.join(", ")}` : null;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { gonder, gonderIndir } from "@/lib/indir";
 import { para } from "@/lib/sayi";
 import type { Islem } from "@/lib/trendyol/stok-fiyat";
 import type { Karsilastirma } from "./ortak";
@@ -18,12 +19,6 @@ function modellere(satirlar: Satir[]): Model[] {
   const harita = new Map<string, Satir[]>();
   satirlar.forEach((s) => harita.set(s.model, [...(harita.get(s.model) ?? []), s]));
   return [...harita].map(([model, liste]) => ({ model, ad: liste[0].ad, durum: liste.find((s) => s.durum)?.durum ?? null, satirlar: liste.toSorted((a, b) => a.fiyat - b.fiyat), farkli: liste.filter(fiyatFarkli).length }));
-}
-
-async function gonder(yol: string, form: FormData) {
-  const yanit = await fetch(yol, { method: "POST", body: form });
-  if (!yanit.ok) throw new Error((await yanit.json().catch(() => null))?.hata ?? "Sunucu yanıt vermedi, tekrar deneyin.");
-  return yanit;
 }
 
 export function Guncelleme() {
@@ -72,14 +67,7 @@ export function Guncelleme() {
       form.set("dosya", dosya!);
       form.set("tur", tur);
       form.set("islemler", JSON.stringify(islemler));
-      const yanit = await gonder("/guncelle/dosya", form);
-      const ad = yanit.headers.get("content-disposition")?.match(/filename="(.+)"/)?.[1] ?? "woodretro.xlsx";
-      const url = URL.createObjectURL(await yanit.blob());
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = ad;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      const ad = await gonderIndir("/guncelle/dosya", form);
       return `${ad} indi. Trendyol'a siz yükleyene kadar hiçbir şey değişmez.`;
     });
 

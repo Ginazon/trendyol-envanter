@@ -142,7 +142,7 @@ export function tasarimSatirlari(t: YeniTasarim, ortam: Ortam): { satirlar: Sati
   return { satirlar, sorunlar };
 }
 
-const xml = (s: string) =>
+export const xml = (s: string) =>
   s.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Satırları şablona yazar; açılır menüler ve diğer sayfalar olduğu gibi kalır. */

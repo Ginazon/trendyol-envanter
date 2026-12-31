@@ -2,20 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { etiketCiz, talimatCiz, type Uretici } from "@/lib/etiket/ciz";
+import { indir } from "@/lib/indir";
 import { etiketPdf, type Sayfa, siyahBeyaz } from "@/lib/etiket/pdf";
 
 type Urun = { model: string; ad: string; olculer: { barkod: string; olcu: string }[] };
 const alan = "mt-1 block rounded border border-stone-300 bg-white px-2 py-1.5";
 const sinirla = (n: number, enAz: number, enCok: number) => Math.min(enCok, Math.max(enAz, Math.round(n) || enAz));
-
-function indir(blob: Blob, ad: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = ad;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
 
 export function Etiketler({ uretici, urunler }: { uretici: Uretici; urunler: Urun[] }) {
   const [model, setModel] = useState(urunler[0]?.model ?? "");

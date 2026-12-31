@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as XLSX from "xlsx";
+import { aciklamaDuzelt, bilgiSorunu, urunBilgiOku, urunBilgiYaz } from "./urun-bilgi.ts";
+
+const g = (n: number) => `https://cdn.dsmcdn.com/${n}.jpg`;
+const basliklar = ["Barkod", "Model Kodu", "Ürün Adı", "Ürün Açıklaması", "Desi", ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `Görsel ${n}`), "Durum"];
+const satir = (barkod: string, model: string, desi: string) => [barkod, model, `${model} başlık`, "&quot;Ad&quot; tablo.; İkinci cümle.;", desi, ...[1, 2, 3, 4, 5, 6, 7].map(g), "", "x"];
+const yap = (t: unknown[][]) => new Uint8Array(XLSX.write(XLSX.utils.book_new(XLSX.utils.aoa_to_sheet(t), "Ürünler"), { type: "array", bookType: "xlsx" }));
+const dosya = yap([basliklar, satir("A-1", "A", "5.0"), satir("B-1", "B", "0.0"), satir("B-2", "B", "7.0")]);
+
+test("yalnızca seçilen model kalır, yalnızca değişen hücreler yazılır", () => {
+  const b = urunBilgiOku(dosya).find((m) => m.model === "B")!;
+  assert.equal(b.aciklama, '"Ad" tablo. İkinci cümle.');
+  const yeni = { ...b, baslik: "Yeni & <güzel> $& başlık", gorseller: b.gorseller.with(7, g(9)) };
+  const sonuc = urunBilgiYaz(dosya, new Map([["B", yeni]]), new Map([["B-1", 3], ["B-2", 7], ["A-1", 99]]));
+  assert.equal(sonuc.satirSayisi, 2);
+  const [bas, b1, b2, ...fazla] = XLSX.utils.sheet_to_json<string[]>(XLSX.read(sonuc.dosya, { type: "array" }).Sheets["Ürünler"], { header: 1 });
+  assert.deepEqual(bas, basliklar);
+  assert.deepEqual(b1, ["B-1", "B", yeni.baslik, b.aciklama, "3.0", ...yeni.gorseller, "x"]);
+  assert.deepEqual([b2[0], b2[4], fazla.length], ["B-2", "7.0", 0]);
+});
+
+test("hatalı bilgi ve dosya reddedilir", () => {
+  const [a] = urunBilgiOku(dosya);
+  assert.equal(bilgiSorunu(a, a), null);
+  const uzun = { ...a, baslik: "x".repeat(120) };
+  assert.equal(bilgiSorunu(uzun, uzun), null);
+  assert.match(bilgiSorunu(a, { ...a, baslik: "x".repeat(101) })!, /başlık/);
+  assert.match(bilgiSorunu(a, { ...a, gorseller: a.gorseller.with(2, "") })!, /görsel 3 boş/);
+  assert.match(bilgiSorunu(a, { ...a, gorseller: a.gorseller.with(7, g(1)) })!, /1 ve 8/);
+  assert.match(bilgiSorunu(a, { ...a, gorseller: a.gorseller.with(7, "bozuk") })!, /görsel 8/);
+  assert.equal(aciklamaDuzelt("80 x 120; mat.; Asılır!;"), "80 x 120; mat. Asılır!");
+  assert.throws(() => urunBilgiOku(yap([["Barkod"], ["A"]])), /ürün listesi/);
+});

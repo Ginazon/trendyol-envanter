@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { oturumZorunlu } from "@/lib/oturum";
-import { GORSEL_SAYISI, linkleriEslestir } from "@/lib/trendyol/linkler";
+import { GORSEL_SAYISI, gorselSorunu, linkleriEslestir } from "@/lib/trendyol/linkler";
 import { modelKoduYap } from "@/lib/trendyol/yukleme";
 import type { Sonuc } from "../form";
 
@@ -42,10 +42,8 @@ export async function linkleriKaydet(_onceki: Sonuc, form: FormData): Promise<So
 export async function kutulariKaydet(_onceki: Sonuc, form: FormData): Promise<Sonuc> {
   const { supabase } = await oturumZorunlu();
   const gorseller = Array.from({ length: GORSEL_SAYISI }, (_, i) => String(form.get(`gorsel${i + 1}`) ?? "").trim());
-  const hatali = gorseller.flatMap((g, i) => (g && (!g.startsWith("https://") || /\s/.test(g) || !URL.canParse(g)) ? [i + 1] : []));
-  if (hatali.length) return { tamam: false, mesaj: `Kaydedilmedi. Tek bir https:// linki olmalı: görsel ${hatali.join(", ")}` };
-  const ayni = gorseller.flatMap((g, i) => (g && gorseller.indexOf(g) !== i ? [`${gorseller.indexOf(g) + 1} ve ${i + 1}`] : []));
-  if (ayni.length) return { tamam: false, mesaj: `Kaydedilmedi. Aynı link iki kez yazılmış: görsel ${ayni.join(", ")}` };
+  const sorun = gorselSorunu(gorseller);
+  if (sorun) return { tamam: false, mesaj: `Kaydedilmedi. ${sorun}` };
   const id = String(form.get("id"));
   const { data: eski } = await supabase.from("tasarimlar").select("gorseller").eq("id", id).maybeSingle();
   if (!eski) return { tamam: false, mesaj: "Tasarım bulunamadı." };

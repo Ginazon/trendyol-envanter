@@ -99,7 +99,7 @@ En önemli aşama (K-27). Baskı dosyası kısmı (2b) kapsamdan çıktı (K-39)
 
 **Bitti ölçütü:** Sistemden inen bir yeni ürün dosyası (en az 3 tasarım) ve bir stok ve fiyat dosyası Trendyol'da hatasız kabul edilmiş.
 
-> Durum (30.12.2026): Başladı (K-41). Yeni ürün ekleme, barkod, başlık ve açıklama şablonu, yeni ürün yükleme dosyası, stok ve fiyat, satışa kapatma, silme dosyaları, karşılaştırma, etiket ve kullanım talimatı görseli yazıldı. 31.12.2026: ilk yeni ürün dosyasını (The Embrace, Gustav Klimt, 1:2) Trendyol hatasız kabul etti, ürün onaylandı. Kalanlar: Süleyman Şah, Yıldızlı Gece ve The Embrace'in başlık, açıklama ve desilerini ürün listesi dosyasıyla güncellemeyi denemek, stok ve fiyat dosyasının Trendyol'da denenmesi, 3 tasarımlık yeni ürün dosyası, yayındaki ürünün görselini toplu güncelleme (Trendyol'un hangi dosyayı kabul ettiği panelde görülünce).
+> Durum (30.12.2026): Başladı (K-41). Yeni ürün ekleme, barkod, başlık ve açıklama şablonu, yeni ürün yükleme dosyası, stok ve fiyat, satışa kapatma, silme dosyaları, karşılaştırma, etiket ve kullanım talimatı görseli yazıldı. 31.12.2026: ilk yeni ürün dosyasını (The Embrace, Gustav Klimt, 1:2) Trendyol hatasız kabul etti, ürün onaylandı. Yayındaki ürünün başlık, açıklama, desi ve görsellerini güncelleme dosyası yazıldı (K-52). Kalanlar: Yıldızlı Gece'nin başlığı, stok ve fiyat dosyasının Trendyol'da denenmesi, 3 tasarımlık yeni ürün dosyası, etiketin görsel düzeni ve deneme baskısı (en sona bırakıldı).
 
 > Bu aşama doğrulanana kadar eski "Canvas tablo Trendyol fiyatları" sayfası yedek olarak kullanılmaya devam eder.
 
