@@ -33,7 +33,7 @@ Trendyol'daki kanvas tablo işini tek bir web uygulamasından yürütmek. Önem 
 - Supabase: veritabanı ve giriş (tek kullanıcı, e-posta ve şifre, yeni kayıt kapalı).
 - Supabase ücretsiz planda bir hafta kullanılmayan projeyi duraklatıyor; Vercel'in günlük otomatik görevi projeyi her gün kısaca uyandırır (K-22).
 - Kırpma, ölçü rehberi ve ZIP tarayıcıda hazırlanır; Gemini'ye resmin küçültülmüş hali sunucu üzerinden gider.
-- Yapay zekâ: mockup sahneleri için bir görsel sağlayıcısı (Google Gemini, K-34), metin için Anthropic API (Claude). Anahtarlar yalnızca Vercel'de gizli değişken olarak durur.
+- Yapay zekâ: mockup sahneleri için bir görsel sağlayıcısı (Google Gemini, K-34), metin önerisi için aynı Gemini hesabı (K-58). Anahtarlar yalnızca Vercel'de gizli değişken olarak durur.
 
 ## Ana kavramlar
 
@@ -145,13 +145,15 @@ Satış fiyatı **P** (KDV dahil), KDV %20, komisyon oranı **c**, iade oranı *
 
 **Bitti ölçütü:** 5 tekliflik bir değerlendirme telefondan bir dakikadan kısa sürede yapılabiliyor; bir kampanya katılım dosyası Trendyol'da kabul edilmiş; fiyatı yakın zamanda düşmüş bir üründe yasal uyarı görünüyor.
 
-> Durum (31.12.2026): 5a, 5b ve 5c yazıldı; 0006 kurulumu canlıda çalıştırılacak. Komisyon tarifesi, etiket ve flaş Excel'leri şablon gelince eklenir. Doğrulanacak: kupon ve sepet indiriminde komisyonun indirimli tutardan kesildiği (ikincil kaynak), Trendyol'un karşıladığı payın komisyona etkisi.
+> Durum (31.12.2026): **Bitti** (kullanıcı onayı). 5a, 5b ve 5c canlıda. Katılım dosyası 3 ürünle Trendyol'da kabul edildi (kullanıcı beyanı); indirimin satış sayfasında göründüğü henüz doğrulanmadı. Komisyon tarifesi, etiket ve flaş Excel'leri şablon gelince eklenir. Doğrulanacak: kupon ve sepet indiriminde komisyonun indirimli tutardan kesildiği (ikincil kaynak), Trendyol'un karşıladığı payın komisyona etkisi.
 
-### Aşama 6 — Yapay zekâ metin önerisi ve prompt kütüphanesi
+### Aşama 6 — Yapay zekâ metin önerisi
 - Şablonla yazılan başlık ve açıklamanın yanında "yapay zekâ ile öner" düğmesi: tablo görseli ve tasarım adından Türkçe başlık ve açıklama. Öneri onaylanmadan kaydedilmez (K-11).
-- Görsel promptları kütüphanesi (eski sayfadaki promptlar), seçilen ölçüye göre doldurulur.
+- Aynı öneri, yayındaki ürünlerin metnini güncelleme ekranında da kullanılır (K-58).
 
 **Bitti ölçütü:** 3 tasarım için yapay zekâ önerisi alınmış, düzenlenip kaydedilmiş.
+
+> Durum (31.12.2026): Yazıldı; 3 tasarımla deneme kullanıcıda.
 
 ## Değişiklik kuralı
 

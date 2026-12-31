@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { gonder, gonderIndir } from "@/lib/indir";
+import { MetinOnerisi } from "../../yeni/oneri";
 import type { BilgiSatiri } from "./dosya/route";
 
 const YOL = "/guncelle/bilgi/dosya";
@@ -78,6 +79,7 @@ export function BilgiGuncelleme() {
             </summary>
             <div className="mt-3 space-y-3">
               <label className="flex items-center gap-2"><input type="checkbox" checked={!!secili[u.model]} onChange={(e) => setSecili({ ...secili, [u.model]: e.target.checked })} />Dosyaya ekle</label>
+              <MetinOnerisi bilgiAl={() => ({ ad: once.baslik, tema: "" })} yaz={(o) => degistir(u.model, { baslik: o.baslik, aciklama: o.aciklama })} />
               <label className="block">Başlık ({u.baslik.length}/100)<input value={u.baslik} onChange={(e) => degistir(u.model, { baslik: e.target.value })} className={alan} /></label>
               <label className="block">Açıklama<textarea rows={4} value={u.aciklama} onChange={(e) => degistir(u.model, { aciklama: e.target.value })} className={alan} /></label>
               <div className="grid gap-3 sm:grid-cols-2">

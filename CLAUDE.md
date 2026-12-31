@@ -15,8 +15,8 @@ Woodretro'nun Trendyol kanvas tablo ürünleri için envanter, fiyat ve kampanya
 - Oda ve detay görsellerini Gemini, tablo resmini görerek üretir; kullanıcı her görseli kontrol eder. Ölçü rehberinde desen orijinal dosyadan, gerçek ölçekte yerleştirilir (K-36). Ana görsel salondur (K-38). Telifli eser ve tarz kullanılmaz (K-28).
 - Yayındaki barkodlar değiştirilmez (K-05).
 - Fiyat ve kâr hesabı tek bir fonksiyonda yapılır ve testlerle korunur; arayüzde ayrıca hesap yazılmaz (K-08).
-- Yapay zekânın ürettiği metin kullanıcı onayı olmadan kaydedilmez (K-11).
-- Anahtarlar (Supabase servis anahtarı, Anthropic API anahtarı) yalnızca sunucuda ve ortam değişkenlerinde durur; tarayıcıya gönderilmez.
+- Yapay zekânın ürettiği metin kullanıcı onayı olmadan kaydedilmez (K-11, K-58).
+- Anahtarlar (Supabase servis anahtarı, Gemini API anahtarı) yalnızca sunucuda ve ortam değişkenlerinde durur; tarayıcıya gönderilmez.
 - `referans belgeleri/` git'e eklenmez (K-13). Oradaki dosyalar örnek ve başlangıç verisidir.
 
 ## Referans belgeleri

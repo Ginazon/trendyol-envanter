@@ -6,6 +6,7 @@ import { baslikYaz, EN_UZUN_BASLIK, EN_UZUN_MODEL, sabitSorunlari, tasarimSatirl
 import { Form } from "../form";
 import { LinkKutulari } from "../linkler/kutular";
 import { tasarimKaydet } from "./islemler";
+import { MetinKutulari } from "./oneri";
 
 const alan = "mt-1 block w-full rounded border border-stone-300 bg-white px-2 py-1.5";
 
@@ -50,13 +51,8 @@ export default async function YeniUrun() {
         </label>
       ))}
       <details className="sm:col-span-2" open={Boolean(t?.baslik || t?.aciklama)}>
-        <summary className="cursor-pointer text-stone-600">Başlık ve açıklamayı elle yaz (boşsa şablondan gelir)</summary>
-        <label className="mt-3 block">Başlık
-          <input name="baslik" defaultValue={t?.baslik ?? ""} className={alan} />
-        </label>
-        <label className="mt-3 block">Açıklama
-          <textarea name="aciklama" rows={4} defaultValue={t?.aciklama ?? ""} className={alan} />
-        </label>
+        <summary className="cursor-pointer text-stone-600">Başlık ve açıklamayı yaz veya yapay zekâya önert (boşsa şablondan gelir)</summary>
+        <MetinKutulari baslik={t?.baslik ?? ""} aciklama={t?.aciklama ?? ""} />
       </details>
     </div>
   );

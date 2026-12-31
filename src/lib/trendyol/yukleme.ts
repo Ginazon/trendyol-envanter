@@ -27,7 +27,7 @@ export const metinAlanlari: Record<keyof Metinler, string[]> = { baslik: ortakAl
 export const bilinmeyenAlanlar = (sablon: string, izinli: string[]) =>
   [...sablon.matchAll(/\{([^{}]*)\}/g)].filter((m) => !izinli.includes(m[1])).map((m) => m[0]);
 
-const doldur = (sablon: string, d: Record<string, string>) =>
+export const doldur = (sablon: string, d: Record<string, string>) =>
   sablon.replace(/\{([^{}]*)\}/g, (tam, ad: string) => d[ad] ?? tam).replace(/\s+/g, " ").trim();
 
 const SAYFA = "xl/worksheets/sheet1.xml";
