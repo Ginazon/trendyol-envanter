@@ -2,7 +2,7 @@ import { oturumZorunlu } from "@/lib/oturum";
 import { ortamAl, taslaklariAl } from "@/lib/trendyol/sablon";
 import { sabitSorunlari, tasarimSatirlari, yuklemeDosyasi } from "@/lib/trendyol/yukleme";
 
-const hata = (mesaj: string, status = 400) => new Response(mesaj, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
+const hata = (mesaj: string, status = 400) => Response.json({ hata: mesaj }, { status });
 
 /** Seçilen taslakların yeni ürün yükleme dosyası. Eksiği olan tasarım varsa dosya verilmez. */
 export async function POST(request: Request) {

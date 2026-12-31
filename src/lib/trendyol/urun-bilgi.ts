@@ -1,5 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import * as XLSX from "xlsx";
+import type { Bilgi } from "./bilgi-farki.ts";
 import { DosyaHatasi } from "./ice-aktar.ts";
 import { GORSEL_SAYISI, gorselSorunu } from "./linkler.ts";
 import { EN_UZUN_BASLIK, xml } from "./yukleme.ts";
@@ -8,7 +9,6 @@ const SAYFA = "xl/worksheets/sheet1.xml";
 const gorselSutunlari = Array.from({ length: GORSEL_SAYISI }, (_, i) => `Görsel ${i + 1}`);
 const SUTUNLAR = ["Barkod", "Model Kodu", "Ürün Adı", "Ürün Açıklaması", "Desi", ...gorselSutunlari];
 
-export type Bilgi = { baslik: string; aciklama: string; gorseller: string[] };
 export type BilgiModeli = Bilgi & { model: string; satirlar: { sira: number; barkod: string; desi: number }[] };
 
 /** Trendyol açıklamayı cümle cümle ayırıp HTML kaçışlarıyla verir; geri yüklerken düz metne çevrilir. */

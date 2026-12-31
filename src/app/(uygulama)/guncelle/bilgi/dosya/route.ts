@@ -1,9 +1,8 @@
 import { oturumZorunlu } from "@/lib/oturum";
-import { bilgiVerisi } from "@/lib/trendyol/bilgi-verisi";
+import { type Bilgi, bilgiOku } from "@/lib/trendyol/bilgi-farki";
+import { BEKLEYEN, type Bekleyenler, bilgiVerisi } from "@/lib/trendyol/bilgi-verisi";
 import { DosyaHatasi } from "@/lib/trendyol/ice-aktar";
-import { type Bilgi, bilgiSorunu, urunBilgiOku, urunBilgiYaz } from "@/lib/trendyol/urun-bilgi";
-
-const metin = (x: unknown) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim() : "");
+import { bilgiSorunu, urunBilgiOku, urunBilgiYaz } from "@/lib/trendyol/urun-bilgi";
 
 /** Seçilen ürünlerin güncelleme dosyasını verir; yeni bilgileri sisteme de yazar. */
 export async function POST(request: Request) {
@@ -25,7 +24,7 @@ export async function POST(request: Request) {
     for (const x of Array.isArray(ham) ? ham : []) {
       const eski = modeller.find((m) => m.model === x?.model);
       if (!eski) return hata("Seçilen ürün bulunamadı.");
-      const yeni = { baslik: metin(x.baslik), aciklama: metin(x.aciklama), gorseller: eski.gorseller.map((_, i) => metin(x.gorseller?.[i])) };
+      const yeni = bilgiOku(eski, x);
       const sorun = bilgiSorunu(eski, yeni);
       if (sorun) return hata(`${eski.model}: ${sorun}`);
       degisimler.set(eski.model, yeni);
@@ -52,6 +51,9 @@ export async function POST(request: Request) {
       }),
     );
     if (yazilan.some((y) => y.error)) return hata("Değişiklikler sisteme kaydedilemedi, tekrar deneyin.", 500);
+    const kalan: Bekleyenler = Object.fromEntries(Object.entries(veri.bekleyenler).filter(([model]) => !degisimler.has(model)));
+    const bekleyen = await supabase.from("ayarlar").upsert({ anahtar: BEKLEYEN, deger: kalan });
+    if (bekleyen.error) return hata("Değişiklikler sisteme kaydedilemedi, tekrar deneyin.", 500);
     const zaman = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Istanbul" }).replace(/[ :]/g, "-");
     const dosya_adi = `woodretro-urun-bilgi-${zaman}.xlsx`;
     const gecmis = await supabase.from("dosya_gecmisi").insert({ tur: "urun_bilgi", dosya_adi, satir_sayisi: sonuc.satirSayisi, ozet: { modeller: [...degisimler.keys()] } });

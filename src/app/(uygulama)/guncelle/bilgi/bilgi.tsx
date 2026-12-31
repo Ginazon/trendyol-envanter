@@ -1,19 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { gonderIndir } from "@/lib/indir";
-import { MetinOnerisi } from "../../yeni/oneri";
 import type { BilgiSatiri } from "@/lib/trendyol/bilgi-verisi";
+import { bilgiFarki } from "@/lib/trendyol/bilgi-farki";
+import { MetinOnerisi } from "../../yeni/oneri";
+import { bilgileriKaydet } from "./islemler";
 
 const YOL = "/guncelle/bilgi/dosya";
 const alan = "mt-1 block w-full rounded border border-stone-300 bg-white px-2 py-1.5";
 
-export function BilgiGuncelleme({ liste }: { liste: BilgiSatiri[] }) {
-  const [asil, setAsil] = useState(liste);
-  const [urunler, setUrunler] = useState(liste);
-  const [secili, setSecili] = useState<Record<string, boolean>>(() => Object.fromEntries(liste.map((u) => [u.model, u.desiFarki > 0])));
+/** trendyol: son bilinen hali; kayit: gönderilmeyi bekleyen değişikliklerle birlikte. */
+export function BilgiGuncelleme({ trendyol, kayit }: { trendyol: BilgiSatiri[]; kayit: BilgiSatiri[] }) {
+  const [asil, setAsil] = useState(trendyol);
+  const [kayitli, setKayitli] = useState(kayit);
+  const [urunler, setUrunler] = useState(kayit);
+  const [secili, setSecili] = useState<Record<string, boolean>>(() => Object.fromEntries(kayit.map((u, i) => [u.model, u.desiFarki > 0 || bilgiFarki(trendyol[i], u) !== null])));
   const [bekliyor, setBekliyor] = useState(false);
   const [mesaj, setMesaj] = useState<{ tamam: boolean; metin: string } | null>(null);
+
+  const kaydedilmeyen = urunler.filter((u, i) => bilgiFarki(kayitli[i], u) !== null);
+  const kirli = kaydedilmeyen.length > 0;
+  useEffect(() => {
+    if (!kirli) return;
+    const uyar = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", uyar);
+    return () => window.removeEventListener("beforeunload", uyar);
+  }, [kirli]);
+
+  async function kaydet() {
+    setBekliyor(true);
+    setMesaj(null);
+    const sonuc = await bilgileriKaydet(kaydedilmeyen.map(({ model, baslik, aciklama, gorseller }) => ({ model, baslik, aciklama, gorseller }))).catch(() => null);
+    if (sonuc?.tamam) setKayitli(urunler);
+    setMesaj({ tamam: !!sonuc?.tamam, metin: sonuc?.mesaj ?? "Bağlantı hatası, tekrar deneyin." });
+    setBekliyor(false);
+  }
 
   async function indir() {
     setBekliyor(true);
@@ -24,6 +46,7 @@ export function BilgiGuncelleme({ liste }: { liste: BilgiSatiri[] }) {
       const ad = await gonderIndir(YOL, form);
       const yeni = urunler.map((u) => (secili[u.model] ? { ...u, desiFarki: 0 } : u));
       setAsil(asil.map((a, i) => (secili[a.model] ? yeni[i] : a)));
+      setKayitli(kayitli.map((k, i) => (secili[k.model] ? yeni[i] : k)));
       setUrunler(yeni);
       setSecili({});
       setMesaj({ tamam: true, metin: `${ad} indi. Trendyol'da ürün bilgilerini güncellediğiniz ekrandan yükleyin.` });
@@ -42,7 +65,11 @@ export function BilgiGuncelleme({ liste }: { liste: BilgiSatiri[] }) {
   return (
     <div className="mt-6 space-y-4 text-sm">
       <div className="rounded-md border border-stone-200 bg-white p-4">
-        <button onClick={indir} disabled={bekliyor || !adet} className="rounded-md bg-stone-900 px-3 py-2 font-medium text-white hover:bg-stone-700 disabled:opacity-50">Güncelleme Excel&apos;ini indir ({adet} ürün)</button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button onClick={kaydet} disabled={bekliyor || !kirli} className="rounded-md border border-stone-300 px-3 py-2 font-medium hover:bg-stone-100 disabled:opacity-50">Değişiklikleri kaydet</button>
+          <button onClick={indir} disabled={bekliyor || !adet} className="rounded-md bg-stone-900 px-3 py-2 font-medium text-white hover:bg-stone-700 disabled:opacity-50">Güncelleme Excel&apos;ini indir ({adet} ürün)</button>
+          {kirli && <span className="text-amber-700">{kaydedilmeyen.length} üründe kaydedilmemiş değişiklik var.</span>}
+        </div>
         {bekliyor && <p className="mt-3 text-stone-500">Çalışıyor…</p>}
         {mesaj && <p role="status" className={`mt-3 ${mesaj.tamam ? "text-green-700" : "text-red-700"}`}>{mesaj.metin}</p>}
       </div>
@@ -53,7 +80,7 @@ export function BilgiGuncelleme({ liste }: { liste: BilgiSatiri[] }) {
           <details key={u.model} className="rounded-md border border-stone-200 bg-white px-4 py-3">
             <summary className="cursor-pointer">
               <span className="font-medium">{u.model}</span> · {u.varyant} varyant
-              <span className={degisen.length ? "text-amber-700" : "text-stone-500"}> · {degisen.length ? `düzeltilecek: ${degisen.join(", ")}` : "değişiklik yok"}</span>
+              <span className={degisen.length ? "text-amber-700" : "text-stone-500"}> · {degisen.length ? `gönderilecek: ${degisen.join(", ")}` : "değişiklik yok"}</span>
               <span className="block truncate text-stone-500">{once.baslik}</span>
             </summary>
             <div className="mt-3 space-y-3">

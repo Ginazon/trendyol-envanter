@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as XLSX from "xlsx";
+import { bilgiFarki, bilgiOku, farkUygula } from "./bilgi-farki.ts";
 import { aciklamaDuzelt, bilgiSorunu, urunBilgiOku, urunBilgiYaz, urunDosyasiKur } from "./urun-bilgi.ts";
 
 const g = (n: number) => `https://cdn.dsmcdn.com/${n}.jpg`;
@@ -45,4 +46,16 @@ test("saklanan satırlardan Trendyol dosyası yeniden kurulur", () => {
   const [a] = urunBilgiOku(kurulan);
   assert.deepEqual([a.baslik, a.aciklama, a.satirlar.length], ["Tablo & $& <1>", '"Ad" tablo. Son.', 2]);
   assert.equal(urunBilgiYaz(kurulan, new Map([["A", { ...a, baslik: "Yeni" }]]), new Map()).satirSayisi, 2);
+});
+
+test("bekleyen değişiklik yalnızca değişen alanları taşır", () => {
+  const [a] = urunBilgiOku(dosya);
+  assert.equal(bilgiFarki(a, a), null);
+  const fark = bilgiFarki(a, { ...a, baslik: "Yeni", gorseller: a.gorseller.with(2, g(9)) })!;
+  assert.deepEqual(fark, { baslik: "Yeni", gorseller: { "2": g(9) } });
+  // Arada Trendyol'daki başka alan değişirse o korunur.
+  const taze = farkUygula({ ...a, aciklama: "Taze", gorseller: a.gorseller.with(0, g(5)) }, fark);
+  assert.deepEqual([taze.baslik, taze.aciklama, taze.gorseller[0], taze.gorseller[2]], ["Yeni", "Taze", g(5), g(9)]);
+  assert.deepEqual(farkUygula(a, undefined), a);
+  assert.deepEqual(bilgiOku(a, { baslik: " A  b ", gorseller: [g(1), 5] }), { baslik: "A b", aciklama: "", gorseller: [g(1), "", "", "", "", "", "", ""] });
 });

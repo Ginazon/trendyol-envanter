@@ -30,16 +30,21 @@ export async function ortamAl(supabase: Istemci): Promise<Ortam | null> {
   };
 }
 
-export type Taslak = YeniTasarim & { id: string; seri_id: string | null; dikey: boolean | null };
+export type Taslak = YeniTasarim & { id: string; seri_id: string | null; dikey: boolean | null; olusturma: string; /** Yükleme dosyasının son indirildiği an; indirilmediyse null. */ indirildi: string | null };
 
 /** Henüz Trendyol'a çıkmamış tasarımlar, ölçüleri küçükten büyüğe. */
 export async function taslaklariAl(supabase: Istemci): Promise<Taslak[] | null> {
-  const { data, error } = await supabase
+  const [{ data, error }, gecmis] = await Promise.all([
+    supabase
     .from("tasarimlar")
-    .select("id, model_kodu, ad, seri_id, dikey, tema, renk, baslik, aciklama, gorseller, varyantlar(barkod, istisna_fiyat, olcu:olculer(yukseklik, en, fiyat))")
+    .select("id, olusturma, model_kodu, ad, seri_id, dikey, tema, renk, baslik, aciklama, gorseller, varyantlar(barkod, istisna_fiyat, olcu:olculer(yukseklik, en, fiyat))")
     .eq("durum", "taslak")
-    .order("olusturma", { ascending: false });
-  if (error) return null;
+    .order("olusturma", { ascending: false }),
+    supabase.from("dosya_gecmisi").select("zaman, ozet").eq("tur", "yeni_urun").order("zaman", { ascending: false }).limit(500),
+  ]);
+  if (error || gecmis.error) return null;
+  // Silinip aynı kodla yeniden eklenen tasarım eski dosyadan sayılmaz.
+  const indirildi = (t: Taslak) => gecmis.data.find((g) => g.ozet?.modeller?.includes(t.model_kodu) && Date.parse(g.zaman) > Date.parse(t.olusturma))?.zaman ?? null;
   const taslaklar = data as unknown as Taslak[];
-  return taslaklar.map((t) => ({ ...t, varyantlar: t.varyantlar.map((v) => ({ ...v, olcu: v.olcu && yonlu(v.olcu, t.dikey) })).toSorted((a, b) => (a.olcu?.en ?? 0) - (b.olcu?.en ?? 0)) }));
+  return taslaklar.map((t) => ({ ...t, indirildi: indirildi(t), varyantlar: t.varyantlar.map((v) => ({ ...v, olcu: v.olcu && yonlu(v.olcu, t.dikey) })).toSorted((a, b) => (a.olcu?.en ?? 0) - (b.olcu?.en ?? 0)) }));
 }
