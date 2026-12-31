@@ -2,10 +2,12 @@ import Link from "next/link";
 import { oturumZorunlu } from "@/lib/oturum";
 import { satisFiyati } from "@/lib/fiyat";
 import { para } from "@/lib/sayi";
+import { indirilmeleriAl } from "@/lib/trendyol/sablon";
 import { LinkKutulari } from "../linkler/kutular";
 
 const durumlar: Record<string, string> = {
   taslak: "Taslak",
+  onay: "Onay bekliyor",
   yayinda: "Yayında",
   beklemede: "Beklemede",
 };
@@ -16,10 +18,12 @@ export default async function Urunler({ searchParams }: PageProps<"/urunler">) {
   const { supabase } = await oturumZorunlu();
   let sorgu = supabase
     .from("tasarimlar")
-    .select("id, model_kodu, ad, durum, gorseller, seriler(ad), varyantlar(id, barkod, boyut, istisna_fiyat, trendyol_fiyat, trendyol_stok, olculer(fiyat))")
+    .select("id, olusturma, model_kodu, ad, durum, gorseller, seriler(ad), varyantlar(id, barkod, boyut, istisna_fiyat, trendyol_fiyat, trendyol_stok, olculer(fiyat))")
     .order("durum", { ascending: false }).order("model_kodu");
-  if (secili) sorgu = sorgu.in("durum", secili === "yayinda" ? ["yayinda", "yeniden_listelenecek"] : [secili]);
-  const { data, error } = await sorgu;
+  if (secili) sorgu = sorgu.in("durum", secili === "yayinda" ? ["yayinda", "yeniden_listelenecek"] : [secili === "onay" ? "taslak" : secili]);
+  const [{ data: tasarimlar, error }, indirildi] = await Promise.all([sorgu, indirilmeleriAl(supabase)]);
+  // Yükleme dosyası indirilen taslak Trendyol'un onayını bekler; İçe aktar onu yayında yapar.
+  const data = tasarimlar?.map((t) => ({ ...t, durum: t.durum === "taslak" && indirildi?.(t) ? "onay" : t.durum })).filter((t) => (secili !== "taslak" && secili !== "onay") || t.durum === secili);
 
   return (
     <>
@@ -30,6 +34,7 @@ export default async function Urunler({ searchParams }: PageProps<"/urunler">) {
         ))}
       </nav>
       {error && <p role="alert" className="mt-4 text-sm text-red-700">Ürünler okunamadı.</p>}
+      {data?.some((t) => t.durum === "onay") && <p className="mt-4 text-sm text-stone-600">Trendyol ürünleri onaylayınca Stok &amp; Fiyat ve ürün listesi dosyalarını <Link href="/ice-aktar" className="underline">İçe aktar</Link> sayfasından yükleyin; ürünler &quot;Yayında&quot; olur.</p>}
       {data && <p className="mt-4 text-sm text-stone-600">{data.length} tasarım, {data.reduce((t, x) => t + x.varyantlar.length, 0)} varyant</p>}
       <div className="mt-2 divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
         {data?.map((t) => {

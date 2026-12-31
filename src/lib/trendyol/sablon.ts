@@ -32,19 +32,25 @@ export async function ortamAl(supabase: Istemci): Promise<Ortam | null> {
 
 export type Taslak = YeniTasarim & { id: string; seri_id: string | null; dikey: boolean | null; olusturma: string; /** Yükleme dosyasının son indirildiği an; indirilmediyse null. */ indirildi: string | null };
 
+/** Taslağın yükleme dosyasının son indirildiği anı bulan işlev; geçmiş okunamazsa null. */
+export async function indirilmeleriAl(supabase: Istemci) {
+  const { data, error } = await supabase.from("dosya_gecmisi").select("zaman, ozet").eq("tur", "yeni_urun").order("zaman", { ascending: false }).limit(500);
+  if (error) return null;
+  // Silinip aynı kodla yeniden eklenen tasarım eski dosyadan sayılmaz.
+  return (t: { model_kodu: string; olusturma: string }): string | null => data.find((g) => g.ozet?.modeller?.includes(t.model_kodu) && Date.parse(g.zaman) > Date.parse(t.olusturma))?.zaman ?? null;
+}
+
 /** Henüz Trendyol'a çıkmamış tasarımlar, ölçüleri küçükten büyüğe. */
 export async function taslaklariAl(supabase: Istemci): Promise<Taslak[] | null> {
-  const [{ data, error }, gecmis] = await Promise.all([
+  const [{ data, error }, indirildi] = await Promise.all([
     supabase
     .from("tasarimlar")
     .select("id, olusturma, model_kodu, ad, seri_id, dikey, tema, renk, baslik, aciklama, gorseller, varyantlar(barkod, istisna_fiyat, olcu:olculer(yukseklik, en, fiyat))")
     .eq("durum", "taslak")
     .order("olusturma", { ascending: false }),
-    supabase.from("dosya_gecmisi").select("zaman, ozet").eq("tur", "yeni_urun").order("zaman", { ascending: false }).limit(500),
+    indirilmeleriAl(supabase),
   ]);
-  if (error || gecmis.error) return null;
-  // Silinip aynı kodla yeniden eklenen tasarım eski dosyadan sayılmaz.
-  const indirildi = (t: Taslak) => gecmis.data.find((g) => g.ozet?.modeller?.includes(t.model_kodu) && Date.parse(g.zaman) > Date.parse(t.olusturma))?.zaman ?? null;
+  if (error || !indirildi) return null;
   const taslaklar = data as unknown as Taslak[];
   return taslaklar.map((t) => ({ ...t, indirildi: indirildi(t), varyantlar: t.varyantlar.map((v) => ({ ...v, olcu: v.olcu && yonlu(v.olcu, t.dikey) })).toSorted((a, b) => (a.olcu?.en ?? 0) - (b.olcu?.en ?? 0)) }));
 }
