@@ -4,16 +4,16 @@ import { zaman } from "@/lib/sayi";
 
 export default async function Ozet() {
   const { supabase } = await oturumZorunlu();
-  const say = (durum: string) =>
-    supabase.from("varyantlar").select("id, tasarimlar!inner(durum)", { count: "exact", head: true }).eq("tasarimlar.durum", durum);
-  const [yeniden, beklemede, olculer, gorev, gecmis] = await Promise.all([
-    say("yeniden_listelenecek"),
+  const say = (...durum: string[]) =>
+    supabase.from("varyantlar").select("id, tasarimlar!inner(durum)", { count: "exact", head: true }).in("tasarimlar.durum", durum);
+  const [yayinda, beklemede, olculer, gorev, gecmis] = await Promise.all([
+    say("yayinda", "yeniden_listelenecek"),
     say("beklemede"),
     supabase.from("olculer").select("id", { count: "exact", head: true }),
     supabase.from("uyandirma").select("son_calisma").maybeSingle(),
     supabase.from("dosya_gecmisi").select("id, dosya_adi, satir_sayisi, zaman").order("zaman", { ascending: false }).limit(5),
   ]);
-  const hata = [yeniden, beklemede, olculer, gorev, gecmis].some((s) => s.error);
+  const hata = [yayinda, beklemede, olculer, gorev, gecmis].some((s) => s.error);
 
   return (
     <>
@@ -26,7 +26,7 @@ export default async function Ozet() {
       )}
       <dl className="mt-6 grid gap-4 sm:grid-cols-3">
         {[
-          ["Yeniden listelenecek varyant", yeniden.count],
+          ["Yayında varyant", yayinda.count],
           ["Beklemede varyant", beklemede.count],
           ["Ölçü", olculer.count],
         ].map(([ad, n]) => (

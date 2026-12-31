@@ -63,7 +63,7 @@ Her aşama, bitti ölçütleri sağlanmadan kapanmaz ve sonraki aşamaya geçilm
 - Veritabanı tabloları: tasarımlar, seriler, ölçüler, varyantlar, ayarlar, sabit bilgiler (üretici, adres, KEP, kullanım talimatı, paket görseli linkleri), kargo tarifesi, dosya geçmişi.
 - Ölçüler, maliyetler ve ölçü fiyatlarının eski fiyat sayfasından aktarılması. Her ölçüde tek maliyet tutarı.
 - Kargo tarifesinin aktarılması: yalnızca Trendyol Express (TEX) ve Aras sütunları (5 Ekim 2026, KDV hariç).
-- Trendyol "Stok & Fiyat" ve "Ürün listesi" dosyalarının içe aktarılması. İki kanvas tasarımı (TugraSüleymanSah, StaryNight) **yeniden listelenecek**, eski MDF ürünleri **beklemede** işaretli gelir. Beklemedekiler siz karar verene kadar Trendyol'da kalır (K-25).
+- Trendyol "Stok & Fiyat" ve "Ürün listesi" dosyalarının içe aktarılması. İki kanvas tasarımı (TugraSüleymanSah, StaryNight) **yayında** (K-50), eski MDF ürünleri **beklemede** işaretli gelir. Beklemedekiler siz karar verene kadar Trendyol'da kalır (K-25).
 - **Tam yedek indir / geri yükle:** bütün veriler tek dosya olarak (K-22).
 
 **Bitti ölçütü:** 327 satırın tamamı içeri alınmış; 16 kanvas ve 311 beklemede satır dosyalarla tutuyor; maliyet ve fiyatlar ekrandan değiştirilebiliyor; alınan yedek boş bir veritabanına geri yüklenip aynı sonuç görülüyor.
@@ -82,9 +82,9 @@ En önemli aşama (K-27). Baskı dosyası kısmı (2b) kapsamdan çıktı (K-39)
 - Tek tıkla tasarım başına 8 görsel; birden çok tasarım için toplu üretim. Çıktı 1200×1800 JPG, ZIP olarak bilgisayara iner ve orada saklanır; dosya adları tasarımın model koduyla benzersiz (ör. modelkodu_1.jpg … modelkodu_8.jpg). Görseller bütün ölçülerde ortak olduğu için barkod yerine model kodu kullanılır.
 - Link yapıştırma yardımcısı: Görselleri Trendyol'a siz yüklersiniz. Görsel Kütüphanesi'nden alınan linkler bir kutuya herhangi bir sırayla toplu yapıştırılır. Kütüphane linki dosya adını koruduğu için (…/tugra1.jpeg) sistem her linki dosya adından doğru tasarıma ve görsel sırasına kendisi yerleştirir; eşleşmeyen link uyarı verir (K-29).
 
-**Bitti ölçütü:** Yıldızlı Gece ve Süleyman Şah için 8'er görsel sistemden çıkmış, Trendyol Görsel Kütüphanesi'ne yüklenmiş ve linkleri sisteme kaydedilmiş.
+**Bitti ölçütü:** Gerçek bir tasarım (The Embrace) için 8 görsel sistemden çıkmış, Trendyol Görsel Kütüphanesi'ne yüklenmiş ve linkleri sisteme kaydedilmiş.
 
-> Durum (30.12.2026): Mockup üretimi (tek tek ve toplu) ve link yapıştırma ekranı yazıldı. Bitti ölçütündeki gerçek yükleme ve link kaydı ertelendi, açık iş (K-40).
+> Durum (30.12.2026): Mockup üretimi (tek tek ve toplu) ve link yapıştırma ekranı yazıldı. 31.12.2026: The Embrace'in görselleri kütüphaneye yüklendi, linkleri kaydedildi; bitti ölçütü sağlandı.
 
 ### Aşama 3 — Yeni ürün ve Trendyol Excel dosyaları
 - Hızlı yeni ürün ekleme: tasarım stüdyosunda hazırlanan tasarım seçilir; seri, tema, renk ve görsel linkleri girilir; ölçüler seriden otomatik gelir. Onlarca tasarım art arda eklenebilmeli.
@@ -95,12 +95,11 @@ En önemli aşama (K-27). Baskı dosyası kısmı (2b) kapsamdan çıktı (K-39)
 - Satışa kapatma (stok 0) ve silme dosyaları.
 - Karşılaştırma: Trendyol'dan indirilen güncel Stok & Fiyat dosyası yüklenince sistemle farklar listelenir.
 - Xprinter etiketi (PDF) ve kullanım talimatı görseli, eski sayfadaki gibi.
-- İki kanvas tasarımının yeniden listelenmesi (K-24): eski varyantlar satışa kapatılır, yeniler yüklenir, onaylanınca eskiler silinir. Trendyol yeni yüklemeyi "aynı ürün" diye reddederse önce eskiler silinir.
 - İndirilen her dosya geçmişe kaydedilir.
 
-**Bitti ölçütü:** İki kanvas tasarımı yeni barkodlarla yayında, eskileri silinmiş; sistemden inen bir yeni ürün dosyası (en az 3 tasarım) ve bir stok ve fiyat dosyası Trendyol'da hatasız kabul edilmiş.
+**Bitti ölçütü:** Sistemden inen bir yeni ürün dosyası (en az 3 tasarım) ve bir stok ve fiyat dosyası Trendyol'da hatasız kabul edilmiş.
 
-> Durum (30.12.2026): Başladı (K-41). Yeni ürün ekleme, barkod, başlık ve açıklama şablonu, yeni ürün yükleme dosyası, stok ve fiyat, satışa kapatma, silme dosyaları ve karşılaştırma yazıldı; dosyaların Trendyol'da kabulü denenmedi. Kalanlar: etiket ve kullanım talimatı görseli, iki tasarımın yeniden listelenmesi, yayındaki ürünün görselini toplu güncelleme (Trendyol'un hangi dosyayı kabul ettiği panelde görülünce).
+> Durum (30.12.2026): Başladı (K-41). Yeni ürün ekleme, barkod, başlık ve açıklama şablonu, yeni ürün yükleme dosyası, stok ve fiyat, satışa kapatma, silme dosyaları, karşılaştırma, etiket ve kullanım talimatı görseli yazıldı. 31.12.2026: ilk yeni ürün dosyasını (The Embrace, Gustav Klimt, 1:2) Trendyol hatasız kabul etti, ürün onaylandı. Kalanlar: Süleyman Şah, Yıldızlı Gece ve The Embrace'in başlık, açıklama ve desilerini ürün listesi dosyasıyla güncellemeyi denemek, stok ve fiyat dosyasının Trendyol'da denenmesi, 3 tasarımlık yeni ürün dosyası, yayındaki ürünün görselini toplu güncelleme (Trendyol'un hangi dosyayı kabul ettiği panelde görülünce).
 
 > Bu aşama doğrulanana kadar eski "Canvas tablo Trendyol fiyatları" sayfası yedek olarak kullanılmaya devam eder.
 

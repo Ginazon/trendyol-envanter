@@ -21,7 +21,7 @@ export default async function Ayarlar() {
       {(bilgiler.error || tarife.error || sablonlar.error) && <p role="alert" className="mt-4 text-sm text-red-700">Ayarlar okunamadı.</p>}
       <section className="mt-6 rounded-md border border-stone-200 bg-white p-4 text-sm">
         <h2 className="font-medium">Başlık ve açıklama şablonu</h2>
-        <p className="mb-3 text-stone-600">Kullanılabilen alanlar: {"{marka} {ad} {tema} {renk}"}; açıklamada ayrıca {"{olcu}"}. Kanıtlayamayacağınız ifade yazmayın.</p>
+        <p className="mb-3 text-stone-600">Kullanılabilen alanlar: {"{marka} {ad} {tema} {renk}"}. Ölçü yazmayın; Trendyol aynı metni bütün ölçülerde gösterir. Kanıtlayamayacağınız ifade yazmayın.</p>
         <Form islem={metinleriKaydet} dugmeler={[{ ad: "Kaydet" }]}>
           <label className="block text-stone-600">Başlık (en çok 100 karakter)
             <input name="baslik" required defaultValue={metinler.baslik} className="mt-1 w-full rounded border border-stone-300 px-2 py-1 text-stone-900" />

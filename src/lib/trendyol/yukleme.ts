@@ -17,12 +17,12 @@ export type Metinler = { baslik: string; aciklama: string };
 export const varsayilanMetinler: Metinler = {
   baslik: "{marka} {ad} Kanvas Tablo Modern Salon ve Yatak Odası Duvar Dekoru",
   aciklama:
-    "{olcu} cm {ad} kanvas tablo. Salon, yatak odası ve ofis duvarlarında kullanılabilir. 3 cm kalınlığında ahşap kasaya gerilidir, baskı kenarlarda devam eder. Çerçevesizdir. Ekran ayarlarına bağlı olarak renklerde küçük farklar görülebilir.",
+    "{ad} kanvas tablo. Salon, yatak odası ve ofis duvarlarında kullanılabilir. 3 cm kalınlığında ahşap kasaya gerilidir, baskı kenarlarda devam eder. Çerçevesizdir. Ekran ayarlarına bağlı olarak renklerde küçük farklar görülebilir.",
 };
 export const EN_UZUN_BASLIK = 100;
 const ortakAlanlar = ["marka", "ad", "tema", "renk"];
-/** Başlık bütün ölçülerde aynıdır, bu yüzden {olcu} yalnızca açıklamada geçer. */
-export const metinAlanlari: Record<keyof Metinler, string[]> = { baslik: ortakAlanlar, aciklama: [...ortakAlanlar, "olcu"] };
+/** Ölçü yazılmaz: Trendyol başlığı ve açıklamayı modelin bütün ölçülerinde ortak kullanır (K-51). */
+export const metinAlanlari: Record<keyof Metinler, string[]> = { baslik: ortakAlanlar, aciklama: ortakAlanlar };
 
 export const bilinmeyenAlanlar = (sablon: string, izinli: string[]) =>
   [...sablon.matchAll(/\{([^{}]*)\}/g)].filter((m) => !izinli.includes(m[1])).map((m) => m[0]);
@@ -102,7 +102,7 @@ export function tasarimSatirlari(t: YeniTasarim, ortam: Ortam): { satirlar: Sati
       sorunlar.push(`${v.olcu.yukseklik}×${v.olcu.en}: fiyat girilmemiş`);
       return [];
     }
-    const alanlar = { marka: sabit.marka, ad: t.ad, tema: t.tema ?? "", renk: t.renk ?? "", olcu: `${v.olcu.yukseklik}x${v.olcu.en}` };
+    const alanlar = { marka: sabit.marka, ad: t.ad, tema: t.tema ?? "", renk: t.renk ?? "" };
     return [{
       Barkod: v.barkod,
       "Model Kodu": t.model_kodu,
@@ -110,7 +110,8 @@ export function tasarimSatirlari(t: YeniTasarim, ortam: Ortam): { satirlar: Sati
       Kategori: Number(sabit.kat),
       "Para Birimi": "TRY",
       "Ürün Adı": baslik,
-      "Ürün Açıklaması": doldur(t.aciklama || metinler.aciklama, alanlar),
+      // K-51 öncesinde kaydedilen şablonlarda {olcu} kalmış olabilir.
+      "Ürün Açıklaması": doldur((t.aciklama || metinler.aciklama).replace(/\{olcu\}(\s*cm)?/g, ""), alanlar),
       "Piyasa Satış Fiyatı (KDV Dahil)": fiyat,
       "Trendyol'da Satılacak Fiyat (KDV Dahil)": fiyat,
       "Ürün Stok Adedi": Number(sabit.stok),

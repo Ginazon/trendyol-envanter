@@ -81,6 +81,9 @@ export function dosyalariBirlestir(stokFiyat: Uint8Array, urunListesi: Uint8Arra
   const stok = barkodaGore(kayitlar(stokFiyat, "Stok & Fiyat dosyası", ["Barkod", "Model Kodu", FIYAT, STOK]), "Stok & Fiyat dosyası");
   const urun = barkodaGore(kayitlar(urunListesi, "Ürün listesi dosyası", ["Barkod", "Model Kodu", "Boyut/Ebat", "Görsel 1"]), "Ürün listesi dosyası");
 
+  // Trendyol arşivlenen ürünü listede gösterir ama Stok & Fiyat dosyasına koymaz.
+  for (const [b, u] of urun) if (!stok.has(b) && metin(u, "Durum") === "Ürün arşivlendi") urun.delete(b);
+
   const eksik = [...stok.keys()].filter((b) => !urun.has(b)).concat([...urun.keys()].filter((b) => !stok.has(b)));
   if (eksik.length) {
     throw new DosyaHatasi(`İki dosya birbirini tutmuyor; ${eksik.length} barkod yalnızca birinde var (ör. ${eksik.slice(0, 3).join(", ")}). İkisini aynı anda indirip tekrar deneyin.`);

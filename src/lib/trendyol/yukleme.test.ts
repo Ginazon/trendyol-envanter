@@ -42,7 +42,9 @@ test("dosya şablonun bütün sütunlarıyla geri okunur", () => {
   assert.equal(fazla.length, 0);
   const al = (s: typeof a, ad: string) => s[basliklar.indexOf(ad)];
   assert.equal(al(a, "Ürün Adı"), "Marka Kuş & <Dal> Kanvas Tablo Modern Salon ve Yatak Odası Duvar Dekoru");
-  assert.match(String(al(a, "Ürün Açıklaması")), /^30x45 cm Kuş & <Dal> kanvas tablo\./);
+  assert.match(String(al(a, "Ürün Açıklaması")), /^Kuş & <Dal> kanvas tablo\./);
+  const eski = tasarimSatirlari({ ...tasarim, aciklama: "{olcu} cm {ad} tablo" }, ortam).satirlar[0];
+  assert.match(String(eski["Ürün Açıklaması"]), /^Kuş .* tablo$/);
   assert.deepEqual([al(a, "Trendyol'da Satılacak Fiyat (KDV Dahil)"), al(b, "Trendyol'da Satılacak Fiyat (KDV Dahil)")], [100.9, 250]);
   assert.deepEqual([al(b, "Boyut/Ebat"), al(b, "Desi"), al(b, "Görsel 8")], ["80 x 120", 17, "https://cdn.dsmcdn.com/deneme-1_8.jpg"]);
   assert.deepEqual([a[11], a[38]], ["TR", "TR"]);

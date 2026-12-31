@@ -33,6 +33,15 @@ test("adında kanvas geçse de boyutu sistemde olmayan model kanvas sayılmaz", 
   assert.deepEqual(sonuc.map((x) => x.kanvas), [false, false]);
 });
 
+test("yalnızca ürün listesinde olan arşivlenmiş ürün atlanır", () => {
+  const liste = dosya([
+    ["Barkod", "Model Kodu", "Boyut/Ebat", "Ürün Adı", "Görsel 1", "Durum"],
+    ["B1", "M", "30 x 45", "Ad", "https://a", null],
+    ["ESKI", "E", null, "Eski", "https://a", "Ürün arşivlendi"],
+  ]);
+  assert.deepEqual(dosyalariBirlestir(stok(["B1", "S", 21, "M", "m", "k", 10, 1]), liste).map((s) => s.barkod), ["B1"]);
+});
+
 test("hatalı dosyalar reddedilir", () => {
   const s = ["B1", "S", 21, "M", "m", "k", 10, 1];
   const u = ["B1", "M", "30 x 45", "Ad", "https://a", null];

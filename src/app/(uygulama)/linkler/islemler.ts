@@ -8,8 +8,7 @@ import type { Sonuc } from "../form";
 
 export async function linkleriKaydet(_onceki: Sonuc, form: FormData): Promise<Sonuc> {
   const { supabase } = await oturumZorunlu();
-  // Yeniden listelenecek eski kayıtlar eşleşmez: yeni görseller yeni listelemenindir (K-24).
-  const { data: tasarimlar, error } = await supabase.from("tasarimlar").select("model_kodu, ad, durum, gorseller").in("durum", ["taslak", "yayinda"]);
+  const { data: tasarimlar, error } = await supabase.from("tasarimlar").select("model_kodu, ad, durum, gorseller").in("durum", ["taslak", "yayinda", "yeniden_listelenecek"]);
   if (error) return { tamam: false, mesaj: "Tasarımlar okunamadı, kaydedilmedi." };
 
   const { tam, sorunlar } = linkleriEslestir(String(form.get("linkler") ?? ""), tasarimlar.map((t) => t.model_kodu));

@@ -7,7 +7,6 @@ import { LinkKutulari } from "../linkler/kutular";
 const durumlar: Record<string, string> = {
   taslak: "Taslak",
   yayinda: "Yayında",
-  yeniden_listelenecek: "Yeniden listelenecek",
   beklemede: "Beklemede",
 };
 
@@ -19,7 +18,7 @@ export default async function Urunler({ searchParams }: PageProps<"/urunler">) {
     .from("tasarimlar")
     .select("id, model_kodu, ad, durum, gorseller, seriler(ad), varyantlar(id, barkod, boyut, istisna_fiyat, trendyol_fiyat, trendyol_stok, olculer(fiyat))")
     .order("durum", { ascending: false }).order("model_kodu");
-  if (secili) sorgu = sorgu.eq("durum", secili);
+  if (secili) sorgu = sorgu.in("durum", secili === "yayinda" ? ["yayinda", "yeniden_listelenecek"] : [secili]);
   const { data, error } = await sorgu;
 
   return (
@@ -39,7 +38,7 @@ export default async function Urunler({ searchParams }: PageProps<"/urunler">) {
             <details key={t.id} className="px-4 py-3">
               <summary className="cursor-pointer text-sm">
                 <span className="font-medium">{t.model_kodu}</span> · {t.ad}
-                <span className="text-stone-500"> · {seri ? `${seri.ad} · ` : ""}{t.varyantlar.length} varyant · {t.gorseller.filter(Boolean).length} görsel linki · {durumlar[t.durum]}</span>
+                <span className="text-stone-500"> · {seri ? `${seri.ad} · ` : ""}{t.varyantlar.length} varyant · {t.gorseller.filter(Boolean).length} görsel linki · {durumlar[t.durum] ?? "Yayında"}</span>
               </summary>
               <div className="overflow-x-auto">
                 <table className="mt-3 w-full text-left text-sm">
