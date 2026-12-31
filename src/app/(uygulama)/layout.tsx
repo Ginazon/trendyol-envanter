@@ -10,6 +10,7 @@ const sayfalar = [
   ["/etiket", "Etiket"],
   ["/olculer", "Fiyat ve kâr"],
   ["/kampanya", "Kampanya"],
+  ["/karlilik", "Kârlılık"],
   ["/mockup", "Mockup"],
   ["/linkler", "Görsel linkleri"],
   ["/ice-aktar", "İçe aktar"],

@@ -13,7 +13,7 @@ const alan = "rounded border border-stone-300 bg-white px-2 py-1 text-right";
 
 const ayarAlanlari = [
   ["hedef", "Hedef kâr (maliyetin %'si)"], ["asgari", "Asgari kâr (maliyetin %'si)"], ["komisyon", "Komisyon (%)"], ["hizmet", "Hizmet bedeli (TL, KDV dahil)"],
-  ["iade", "Beklenen iade (%)"], ["stopaj", "Stopaj (%)"], ["kdv", "KDV (%)"],
+  ["reklam", "Reklam payı (TL, adet başına)"], ["iade", "Beklenen iade (%)"], ["stopaj", "Stopaj (%)"], ["kdv", "KDV (%)"],
 ] as const;
 type AyarYazilari = Record<(typeof ayarAlanlari)[number][0], string>;
 type SatirYazilari = { maliyet: string; fiyat: string; kargo: string; komisyon: string };
@@ -26,7 +26,7 @@ export function KarTablosu({ ayar: ilk, olculer }: { ayar: FiyatAyari; olculer: 
   const [acik, setAcik] = useState<string | null>(null);
 
   const oku = (k: keyof AyarYazilari) => sayiOku(yazilar[k]) ?? null;
-  const ayar: FiyatAyari = { firma, hizmet: oku("hizmet") ?? 0, komisyon: oku("komisyon") ?? 0, kdv: oku("kdv") ?? 0, stopaj: oku("stopaj") ?? 0, iade: oku("iade") ?? 0, hedef: oku("hedef"), asgari: oku("asgari") };
+  const ayar: FiyatAyari = { firma, hizmet: oku("hizmet") ?? 0, komisyon: oku("komisyon") ?? 0, kdv: oku("kdv") ?? 0, stopaj: oku("stopaj") ?? 0, iade: oku("iade") ?? 0, reklam: oku("reklam") ?? 0, hedef: oku("hedef"), asgari: oku("asgari") };
   const degistir = (id: string, yeni: Partial<SatirYazilari>) => setSatirlar((s) => ({ ...s, [id]: { ...s[id], ...yeni } }));
 
   const hesaplar = olculer.map((o) => {
@@ -98,7 +98,7 @@ export function KarTablosu({ ayar: ilk, olculer }: { ayar: FiyatAyari; olculer: 
                         <div className="flex flex-wrap items-start gap-6">
                           {h && (
                             <dl className="grid grid-cols-[auto_auto] gap-x-6 gap-y-0.5">
-                              {([["Net satış (KDV hariç)", h.netSatis], ["− Komisyon (KDV hariç)", h.komisyonGideri], ["− Kargo (KDV hariç)", h.kargo], ["− Hizmet bedeli (KDV hariç)", h.hizmet], ["− Maliyet", h.maliyet], ["− İade payı", h.iadePayi], ["= Net kâr (gelir vergisi öncesi)", h.kar], ["Stopaj (kârdan düşülmez)", h.stopaj], ["Hesaba geçen tutar", h.hesabaGecen]] as const).map(([k, v]) => (
+                              {([["Net satış (KDV hariç)", h.netSatis], ["− Komisyon (KDV hariç)", h.komisyonGideri], ["− Kargo (KDV hariç)", h.kargo], ["− Hizmet bedeli (KDV hariç)", h.hizmet], ["− Maliyet", h.maliyet], ["− İade payı", h.iadePayi], ["− Reklam payı", h.reklam], ["= Net kâr (gelir vergisi öncesi)", h.kar], ["Stopaj (kârdan düşülmez)", h.stopaj], ["Hesaba geçen tutar", h.hesabaGecen]] as const).map(([k, v]) => (
                                 <Fragment key={k}><dt className={k.startsWith("=") ? "font-medium" : "text-stone-600"}>{k}</dt><dd className={`text-right ${k.startsWith("=") ? "font-medium" : ""}`}>{para(v)}</dd></Fragment>
                               ))}
                             </dl>

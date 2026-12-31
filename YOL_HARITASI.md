@@ -17,7 +17,7 @@ Trendyol'daki kanvas tablo işini tek bir web uygulamasından yürütmek. Önem 
 ## Kapsam dışı (yapılmayacaklar)
 
 - Trendyol API bağlantısı. Trendyol ile tüm alışveriş Excel dosyasıyla yapılır.
-- Muhasebe, fatura, sipariş ve kargo takibi.
+- Muhasebe, fatura, sipariş ve kargo takibi. Sipariş raporu yalnızca kârlılık hesabı için okunur (K-62).
 - Baskı dosyası hazırlama; CorelDRAW'da elle yapılır (K-39).
 - Mockupların sistemde saklanması. Bilgisayara iner; sistemde yalnızca Trendyol görsel linkleri tutulur (K-26, K-31).
 - Yapay zekâ ile yeni tablo deseni üretimi. Desenler elinizdeki resimlerdir (K-31).
@@ -126,9 +126,10 @@ Satış fiyatı **P** (KDV dahil), KDV %20, komisyon oranı **c**, iade oranı *
 | Komisyon gideri (KDV hariç) | P × c ÷ 1,20 |
 | Kargo gideri | Tarifedeki fiyat (zaten KDV hariç) |
 | Hizmet bedeli (KDV hariç) | Hizmet bedeli ÷ 1,20 |
+| Reklam payı | Adet başına girilen tutar, olduğu gibi (K-62) |
 | Maliyet | Girilen tutar, olduğu gibi (KDV ayrımı yapılmaz) |
 | İade payı | i × kargo × 2 (gidiş ve dönüş kargosu) |
-| **Net kâr (vergi öncesi)** | Net satış − komisyon − kargo − hizmet bedeli − maliyet − iade payı |
+| **Net kâr (vergi öncesi)** | Net satış − komisyon − kargo − hizmet bedeli − maliyet − iade payı − reklam payı |
 | Stopaj (%1) | P ÷ 1,20 × %1. Kârdan düşülmez; ayrıca gösterilir |
 | Hesaba geçen tutar | P − P × c − kargo × 1,20 − hizmet bedeli − stopaj |
 
@@ -155,6 +156,18 @@ Satış fiyatı **P** (KDV dahil), KDV %20, komisyon oranı **c**, iade oranı *
 **Bitti ölçütü:** 3 tasarım için yapay zekâ önerisi alınmış, düzenlenip kaydedilmiş.
 
 > Durum (31.12.2026): Yazıldı; 3 tasarımla deneme kullanıcıda.
+
+### Aşama 7 — Kârlılık ve reklam (K-62, sonradan eklendi)
+- **Reklam kaydı:** Trendyol'da elle açılan reklam sisteme yazılır; mağaza, ürün ve influencer reklam raporları yüklenince harcama ve satış kayda işlenir.
+- **Sipariş raporu:** Trendyol sipariş Excel'i yüklenir; gerçek komisyon, indirim ve faturalanan kargo okunur. Tekrar yüklenen sipariş çoğalmaz.
+- **Dönem kârlılığı:** Seçilen tarih aralığında ciro, komisyon, kargo, hizmet bedeli, reklam, maliyet ve net kâr; ürün ürün ve toplam. Maliyeti bilinmeyen ürün ayrı gösterilir, kârı uydurulmaz.
+- **İadeler (K-63):** İade raporu yüklenir (iade edilen sipariş, sipariş raporunda "Teslim Edildi" kalır; gerçek raporla doğrulandı); tasarım başına iade oranı, sebepleri ve gideri görünür. Gerçek iade oranı tek tuşla fiyat hesabına yazılabilir.
+- **Reklam payı:** Dönemin reklam gideri ÷ teslim edilen adet. Tek tuşla fiyat hesabına yazılır; bütün kâr ve kampanya hesapları bunu düşer.
+- Yapay zekâ sonucu yorumlar; sayıları kod hesaplar.
+
+**Bitti ölçütü:** Yeni ürünlerin satıldığı bir ayın sipariş ve reklam raporları yüklenmiş, bir siparişin kârı hakediş detayıyla karşılaştırılmış, reklam payı fiyat hesabına yazılmış.
+
+> Durum (31.12.2026): Yazıldı; yeni ürün satışı bekleniyor. Doğrulanacak: reklam harcamasının KDV dahil olup olmadığı (şimdilik tamamı gider sayılır), "Tazmin" bedelinin satıcıya ödendiği.
 
 ## Değişiklik kuralı
 

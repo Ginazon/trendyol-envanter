@@ -11,7 +11,7 @@ const TANITICI: [KuponTuru, string][] = [["hedef", "Kuponun Tanımlandığı Kit
 /** "1.234,50 TL", "%12,5", "2469.9" ve sayı hücresi. Boş veya "-" null, okunamayan undefined. */
 export function raporSayisi(h: unknown): number | null | undefined {
   if (typeof h === "number") return h;
-  const s = String(h ?? "").replace(/TL|₺|%|\s/gi, "");
+  const s = String(h ?? "").replace(/\+\s*KDV|TL|₺|%|\s/gi, "");
   if (!s || s === "-") return null;
   if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) || /^\d+,\d+$/.test(s)) return Number(s.replaceAll(".", "").replace(",", "."));
   return /^\d+(\.\d+)?$/.test(s) ? Number(s) : undefined;
@@ -29,15 +29,19 @@ export function raporTarihi(h: unknown): string | null {
   return tarih && !Number.isNaN(Date.parse(tarih)) ? tarih : null;
 }
 
-/** Trendyol'un dört kupon raporundan birini okur. Kupon yoksa liste boştur. */
-export function kuponRaporuOku(dosya: Uint8Array): { tur: KuponTuru; satirlar: RaporSatiri[] } {
-  let tablo: unknown[][];
+/** İlk sayfanın bütün hücreleri; ilk satır başlıktır. */
+export function tabloOku(dosya: Uint8Array): unknown[][] {
   try {
     const kitap = XLSX.read(dosya, { type: "array" });
-    tablo = XLSX.utils.sheet_to_json(kitap.Sheets[kitap.SheetNames[0]], { header: 1, defval: null });
+    return XLSX.utils.sheet_to_json(kitap.Sheets[kitap.SheetNames[0]], { header: 1, defval: null });
   } catch {
     throw new DosyaHatasi("Dosya okunamadı; Trendyol'dan indirilen .xlsx dosyasını seçin.");
   }
+}
+
+/** Trendyol'un dört kupon raporundan birini okur. Kupon yoksa liste boştur. */
+export function kuponRaporuOku(dosya: Uint8Array): { tur: KuponTuru; satirlar: RaporSatiri[] } {
+  const tablo = tabloOku(dosya);
   const basliklar = (tablo[0] ?? []).map((h) => String(h ?? "").trim());
   const tur = TANITICI.find(([, ad]) => basliklar.includes(ad))?.[0];
   if (!tur || !basliklar.includes("Kupon Başlangıç Tarihi")) throw new DosyaHatasi("Bu bir kupon raporu değil.");

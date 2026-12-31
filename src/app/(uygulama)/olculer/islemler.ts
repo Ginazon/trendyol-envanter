@@ -18,15 +18,16 @@ export async function fiyatlariKaydet(_onceki: Sonuc, form: FormData): Promise<S
   const firma = FIRMALAR.find((f) => f === form.get("firma"));
   const hizmet = oku("hizmet");
   if (!firma || typeof hizmet !== "number") return red("Kargo firması veya hizmet bedeli hatalı.");
-  const ayar: FiyatAyari = { firma, hizmet, komisyon: 0, kdv: 0, stopaj: 0, iade: 0, hedef: null, asgari: null };
+  const ayar: FiyatAyari = { firma, hizmet, komisyon: 0, kdv: 0, stopaj: 0, iade: 0, reklam: 0, hedef: null, asgari: null };
   for (const k of ["komisyon", "kdv", "stopaj", "iade"] as const) {
     const n = oku(k);
     if (typeof n !== "number" || n >= 100) return red(`${oranlar[k]} 0 ile 100 arasında olmalı.`);
     ayar[k] = n;
   }
-  const [hedef, asgari] = [oku("hedef"), oku("asgari")];
+  const [hedef, asgari, reklam] = [oku("hedef"), oku("asgari"), oku("reklam")];
   if (hedef === undefined || asgari === undefined) return red("Hedef veya asgari kâr okunamadı.");
-  Object.assign(ayar, { hedef, asgari });
+  if (reklam === undefined) return red("Reklam payı okunamadı.");
+  Object.assign(ayar, { hedef, asgari, reklam: reklam ?? 0 });
 
   const { data: mevcut, error } = await supabase.from("olculer").select("id, seri_id, yukseklik, en, maliyet, fiyat");
   if (error) return red("Ölçüler okunamadı.");

@@ -3,9 +3,9 @@ export const satisFiyati = (v: { istisna_fiyat: number | null; olcu: { fiyat: nu
 
 export const FIRMALAR = ["TEX", "Aras"] as const;
 export type Firma = (typeof FIRMALAR)[number];
-/** Oranlar yüzde, tutarlar TL. Hedef ve asgari kâr maliyetin yüzdesidir; boşsa henüz karar verilmemiştir. */
-export type FiyatAyari = { firma: Firma; hizmet: number; komisyon: number; kdv: number; stopaj: number; iade: number; hedef: number | null; asgari: number | null };
-export const varsayilanAyar: FiyatAyari = { firma: "TEX", hizmet: 13.19, komisyon: 21, kdv: 20, stopaj: 1, iade: 0, hedef: null, asgari: null };
+/** Oranlar yüzde, tutarlar TL. reklam, adet başına reklam payıdır (K-62). Hedef ve asgari kâr maliyetin yüzdesidir; boşsa henüz karar verilmemiştir. */
+export type FiyatAyari = { firma: Firma; hizmet: number; komisyon: number; kdv: number; stopaj: number; iade: number; reklam: number; hedef: number | null; asgari: number | null };
+export const varsayilanAyar: FiyatAyari = { firma: "TEX", hizmet: 13.19, komisyon: 21, kdv: 20, stopaj: 1, iade: 0, reklam: 0, hedef: null, asgari: null };
 
 /** Kargo KDV hariç, hizmet bedeli ve fiyat KDV dahildir. Komisyon yüzdedir. */
 export type Gider = { maliyet: number; kargo: number; komisyon: number };
@@ -21,9 +21,9 @@ export function karHesapla(fiyat: number, { maliyet, kargo, komisyon }: Gider, a
   const hizmet = kurus(ayar.hizmet / kdv);
   const iadePayi = kurus((kargo * 2 * ayar.iade) / 100);
   const stopaj = kurus((netSatis * ayar.stopaj) / 100);
-  const kar = kurus(netSatis - komisyonGideri - kargo - hizmet - maliyet - iadePayi);
+  const kar = kurus(netSatis - komisyonGideri - kargo - hizmet - maliyet - iadePayi - ayar.reklam);
   return {
-    netSatis, komisyonGideri, kargo, hizmet, maliyet, iadePayi, kar, stopaj,
+    netSatis, komisyonGideri, kargo, hizmet, maliyet, iadePayi, reklam: ayar.reklam, kar, stopaj,
     /** Kârın maliyete ve KDV hariç satışa oranı, yüzde. */
     maliyetOrani: maliyet > 0 ? kurus((kar / maliyet) * 100) : null,
     satisOrani: netSatis > 0 ? kurus((kar / netSatis) * 100) : null,

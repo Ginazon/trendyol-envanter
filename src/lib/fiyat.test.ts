@@ -37,3 +37,9 @@ test("vitrin fiyatı yukarı yuvarlar, istisna fiyat önce gelir", () => {
   assert.equal(satisFiyati({ istisna_fiyat: null, olcu: { fiyat: 5 } }), 5);
   assert.equal(satisFiyati({ istisna_fiyat: 7, olcu: { fiyat: 5 } }), 7);
 });
+
+test("reklam payı kârdan düşer, gereken fiyatı yükseltir (K-62)", () => {
+  assert.equal(karHesapla(1200, gider, { ...ayar, reklam: 15 }).kar, 275);
+  const p = gerekenFiyat(45, gider, { ...ayar, reklam: 15 })!;
+  assert.ok(p > gerekenFiyat(45, gider, ayar)! && karHesapla(p, gider, { ...ayar, reklam: 15 }).kar >= 180);
+});
