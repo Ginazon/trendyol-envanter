@@ -8,7 +8,7 @@ const sayfalar = [
   ["/yeni", "Yeni ürün"],
   ["/guncelle", "Trendyol güncelle"],
   ["/etiket", "Etiket"],
-  ["/olculer", "Ölçü ve fiyat"],
+  ["/olculer", "Fiyat ve kâr"],
   ["/mockup", "Mockup"],
   ["/linkler", "Görsel linkleri"],
   ["/ice-aktar", "İçe aktar"],

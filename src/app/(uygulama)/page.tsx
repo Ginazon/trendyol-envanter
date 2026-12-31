@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { oturumZorunlu } from "@/lib/oturum";
+import { KarUyarilari } from "./kar-uyarilari";
 import { zaman } from "@/lib/sayi";
 
 export default async function Ozet() {
@@ -36,6 +37,7 @@ export default async function Ozet() {
           </div>
         ))}
       </dl>
+      <KarUyarilari supabase={supabase} />
       <h2 className="mt-8 font-medium">Son dosyalar</h2>
       <ul className="mt-2 space-y-1 text-sm text-stone-600">
         {gecmis.data?.map((d) => <li key={d.id}>{zaman(d.zaman)} · {d.dosya_adi} · {d.satir_sayisi} satır</li>)}

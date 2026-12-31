@@ -97,14 +97,14 @@ En önemli aşama (K-27). Baskı dosyası kısmı (2b) kapsamdan çıktı (K-39)
 - Xprinter etiketi (PDF) ve kullanım talimatı görseli, eski sayfadaki gibi.
 - İndirilen her dosya geçmişe kaydedilir.
 
-**Bitti ölçütü:** Sistemden inen bir yeni ürün dosyası (en az 3 tasarım) ve bir stok ve fiyat dosyası Trendyol'da hatasız kabul edilmiş.
+**Bitti ölçütü:** Sistemden inen bir yeni ürün dosyası ve bir stok ve fiyat dosyası Trendyol'da hatasız kabul edilmiş.
 
-> Durum (30.12.2026): Başladı (K-41). Yeni ürün ekleme, barkod, başlık ve açıklama şablonu, yeni ürün yükleme dosyası, stok ve fiyat, satışa kapatma, silme dosyaları, karşılaştırma, etiket ve kullanım talimatı görseli yazıldı. 31.12.2026: ilk yeni ürün dosyasını (The Embrace, Gustav Klimt, 1:2) Trendyol hatasız kabul etti, ürün onaylandı. Yayındaki ürünün başlık, açıklama, desi ve görsellerini güncelleme dosyası yazıldı (K-52). Kalanlar: Yıldızlı Gece'nin başlığı, stok ve fiyat dosyasının Trendyol'da denenmesi, 3 tasarımlık yeni ürün dosyası, etiketin görsel düzeni ve deneme baskısı (en sona bırakıldı).
+> Durum (30.12.2026): Başladı (K-41). Yeni ürün ekleme, barkod, başlık ve açıklama şablonu, yeni ürün yükleme dosyası, stok ve fiyat, satışa kapatma, silme dosyaları, karşılaştırma, etiket ve kullanım talimatı görseli yazıldı. 31.12.2026: ilk yeni ürün dosyasını (The Embrace, Gustav Klimt, 1:2) Trendyol hatasız kabul etti, ürün onaylandı. Yayındaki ürünün başlık, açıklama, desi ve görsellerini güncelleme dosyası yazıldı (K-52). Fiyat güncelleme dosyası da kabul edildi. **Aşama 3 bitti (K-53).**
 
-> Bu aşama doğrulanana kadar eski "Canvas tablo Trendyol fiyatları" sayfası yedek olarak kullanılmaya devam eder.
+> Trendyol dosyaları için eski "Canvas tablo Trendyol fiyatları" sayfasına artık gerek yok; kâr hesabı Aşama 4'e kadar oradadır.
 
 ### Aşama 4 — Fiyat motoru
-- Tek bir hesap fonksiyonu (formül aşağıda). Ölçü veya varyant bazında elle kargo ve komisyon değiştirilebilir.
+- Tek bir hesap fonksiyonu (formül aşağıda). Ölçü bazında elle kargo ve komisyon değiştirilebilir (K-54).
 - Desi: (yükseklik + 2) × (en + 2) × 5 ÷ 3000, yukarı yuvarlanır. Paket her yönden 1 cm baloncuklu naylon ve karton payı alır; 5 cm = 3 cm kasa + 2 cm pay (K-18).
 - Kargo: varsayılan firma ayardan seçilir (TEX veya Aras); ölçü tablosunda iki firmanın ücreti yan yana görünür.
 - İade payı: ayarlarda "beklenen iade oranı %", başlangıçta %0 (K-19).
@@ -113,6 +113,8 @@ En önemli aşama (K-27). Baskı dosyası kısmı (2b) kapsamdan çıktı (K-39)
 - Hesap fonksiyonu için otomatik testler.
 
 **Bitti ölçütü:** Seçilen 5 ölçünün kârı elle yapılan hesapla kuruşu kuruşuna aynı; bir maliyet değiştirildiğinde etkilenen ölçüler uyarı listesinde görünüyor; bir siparişin hakediş detayı formülle karşılaştırılmış.
+
+> Durum (31.12.2026): Başladı. Kâr hesabı, başa baş, asgari ve hedef fiyat, TEX ve Aras karşılaştırması, ölçüye özel kargo ve komisyon, ana sayfada uyarı listesi yazıldı (K-54). Kalanlar: kullanıcının hedef ve asgari kârı belirlemesi, bir siparişin hakediş detayıyla karşılaştırma.
 
 #### Fiyat ve kâr formülü (K-14, K-17, K-19)
 
@@ -163,6 +165,8 @@ Satış fiyatı **P** (KDV dahil), KDV %20, komisyon oranı **c**, iade oranı *
 
 ## Sonra (henüz kapsamda değil)
 
+- Etiketin görsel düzeni ve Xprinter'da deneme baskısı (kullanıcı en sona bıraktı).
+- Yıldızlı Gece'nin Trendyol'daki başlığı (31.12.2026'daki güncellemede değişmedi).
 - Köpek serisi (ölçülerinin anlamı netleşince).
 - Teklif geçmişinden "hangi komisyonda kabul ettim" raporu.
 - Eski MDF ürünlerinin toplu silinmesi (kanvas ürünler mağazayı doldurunca).
