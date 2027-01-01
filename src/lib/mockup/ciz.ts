@@ -1,5 +1,5 @@
 import { kanepeyiBul } from "./kanepe";
-import { BOY, type Dikdortgen, EN, KANEPE_CM, kirp, type Olcu, rehberHucresi } from "./yerlesim";
+import { aydinlikTablosu, BOY, type Dikdortgen, EN, KANEPE_CM, kirp, type Olcu, rehberHucresi } from "./yerlesim";
 
 const ZEMIN = "#f5f4ef";
 const YAZI = "#292524";
@@ -24,7 +24,7 @@ function kapla(ctx: CanvasRenderingContext2D, g: Gorsel, d: Dikdortgen) {
   ctx.drawImage(g, k.x, k.y, k.en, k.boy, d.x, d.y, d.en, d.boy);
 }
 
-/** Gölgesiyle duvardaki tablo. Desenin renklerine dokunulmaz. */
+/** Gölgesiyle duvardaki tablo. Desen verildiği renkte çizilir. */
 function tabloCiz(ctx: CanvasRenderingContext2D, desen: Gorsel, d: Dikdortgen, cmPiksel: number) {
   ctx.save();
   ctx.fillStyle = "#57534e";
@@ -40,6 +40,23 @@ function tabloCiz(ctx: CanvasRenderingContext2D, desen: Gorsel, d: Dikdortgen, c
   ctx.fillRect(d.x, d.y, d.en, d.boy);
   ctx.restore();
   kapla(ctx, desen, d);
+}
+
+/** Çizilmiş deseni aydınlatır. Büyük resim belleği doldurmasın diye şerit şerit işlenir. */
+export function aydinlat(ctx: CanvasRenderingContext2D, aydinlik: number) {
+  if (!aydinlik) return;
+  const tablo = aydinlikTablosu(aydinlik);
+  const { width, height } = ctx.canvas;
+  for (let y = 0; y < height; y += 512) {
+    const parca = ctx.getImageData(0, y, width, Math.min(512, height - y));
+    const v = parca.data;
+    for (let i = 0; i < v.length; i += 4) {
+      v[i] = tablo[v[i]];
+      v[i + 1] = tablo[v[i + 1]];
+      v[i + 2] = tablo[v[i + 2]];
+    }
+    ctx.putImageData(parca, 0, y);
+  }
 }
 
 /** 220 cm'lik kanepenin üstünde bütün ölçüler, gerçek ölçekte. Kanepe bulunamazsa null. */

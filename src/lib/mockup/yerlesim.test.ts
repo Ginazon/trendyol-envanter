@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dosyaKoku, EN_UZUN_MODEL, enYakinSeri, kareyeYakin, kesilenYuzde, kirp, modelOner, yonlu } from "./yerlesim.ts";
+import { aydinlikTablosu, dosyaKoku, EN_UZUN_MODEL, enYakinSeri, kareyeYakin, kesilenYuzde, kirp, modelOner, yonlu } from "./yerlesim.ts";
 
 const yakin = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.01, `${a} ≠ ${b}`);
 
@@ -33,6 +33,15 @@ test("seçilen seri resimden en az kesen seridir", () => {
   }
   assert.deepEqual([kesilenYuzde(640, 960, 2 / 3), kesilenYuzde(1000, 1000, 2), kesilenYuzde(300, 200, 1.5, { x: 0, y: 0, yakinlik: 2 })], [0, 50, 75]);
   assert.deepEqual([kareyeYakin(1000, 1030), kareyeYakin(900, 1000)], [true, false]);
+});
+
+test("aydınlatma orta tonları açar, siyahı ve beyazı korur", () => {
+  assert.ok(aydinlikTablosu(0).every((v, i) => v === i));
+  const t = aydinlikTablosu(30);
+  assert.deepEqual([t[0], t[255]], [0, 255]);
+  assert.ok(t[64] > 80 && t[64] < 95);
+  assert.ok(t.every((v, i) => v >= i && (i === 0 || v >= t[i - 1])));
+  assert.ok(aydinlikTablosu(60)[64] > t[64]);
 });
 
 test("dosya adında Türkçe harf ve boşluk kalmaz", () => {

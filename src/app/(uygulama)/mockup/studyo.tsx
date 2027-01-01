@@ -3,13 +3,13 @@
 import { zipSync } from "fflate";
 import { useEffect, useRef, useState } from "react";
 import type { Tur } from "@/lib/gemini/odalar";
-import { jpg, kucult, olcuGorseli, urldenGorsel } from "@/lib/mockup/ciz";
-import { dosyaKoku, EN_UZUN_MODEL, enYakinSeri, kareyeYakin, kesilenYuzde, kirp, type Kirpma, modelOner, type Olcu, yonlu } from "@/lib/mockup/yerlesim";
+import { aydinlat, jpg, kucult, olcuGorseli, urldenGorsel } from "@/lib/mockup/ciz";
+import { dosyaKoku, EN_UZUN_MODEL, enYakinSeri, gamma, kareyeYakin, kesilenYuzde, kirp, type Kirpma, modelOner, type Olcu, yonlu } from "@/lib/mockup/yerlesim";
 
 type Kare = { durum: "bos" | "sirada" | "uretiliyor" } | { durum: "hazir"; url: string; blob: Blob } | { durum: "hata"; mesaj: string };
 type Seri = { ad: string; olculer: Olcu[] };
 /** Büyük resimler bellekte açık tutulmaz: dosya saklanır, ekranda küçük önizleme kullanılır. */
-type Tablo = { id: string; dosya: File; en: number; boy: number; onizleme: ImageBitmap; model: string; seriNo: number; dikey: boolean; kirpma: Kirpma; kareler: Kare[] };
+type Tablo = { id: string; dosya: File; en: number; boy: number; onizleme: ImageBitmap; model: string; seriNo: number; dikey: boolean; kirpma: Kirpma; aydinlik: number; kareler: Kare[] };
 type Is = { tablo: Tablo; no: number; yeniden: boolean };
 type Hazirlik = Promise<{ desen: HTMLCanvasElement; kucuk: Blob }>;
 
@@ -63,6 +63,7 @@ async function tabloAc(dosya: File, seriler: Seri[]): Promise<Tablo> {
     seriNo: enYakinSeri(en / boy, seriler),
     dikey: boy > en,
     kirpma: { x: 0.5, y: 0.5, yakinlik: 1 },
+    aydinlik: 0,
     kareler: ISLER.map(() => ({ durum: "bos" })),
   };
 }
@@ -77,6 +78,7 @@ async function hazirla(t: Tablo, oran: number): Hazirlik {
   const ctx = desen.getContext("2d")!;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(g, p.x, p.y, p.en, p.boy, 0, 0, desen.width, desen.height);
+  aydinlat(ctx, t.aydinlik);
   g.close();
   return { desen, kucuk: await kucult(desen) };
 }
@@ -293,8 +295,10 @@ function TabloKarti({ tablo: t, seriler, hazir, kayitli, degistir, kaldir, uret,
     const p = kirp(t.onizleme.width, t.onizleme.height, oran, t.kirpma);
     c.width = 900;
     c.height = Math.round(900 / oran);
-    c.getContext("2d")!.drawImage(t.onizleme, p.x, p.y, p.en, p.boy, 0, 0, c.width, c.height);
-  }, [t.onizleme, t.kirpma, oran]);
+    const ctx = c.getContext("2d", { willReadFrequently: true })!;
+    ctx.drawImage(t.onizleme, p.x, p.y, p.en, p.boy, 0, 0, c.width, c.height);
+    aydinlat(ctx, t.aydinlik);
+  }, [t.onizleme, t.kirpma, t.aydinlik, oran]);
 
   const kaydirici = (ad: string, anahtar: keyof Kirpma, min: number, max: number) => (
     <label className="block">{ad}
@@ -305,7 +309,7 @@ function TabloKarti({ tablo: t, seriler, hazir, kayitli, degistir, kaldir, uret,
   return (
     <section className="rounded-md border border-stone-200 bg-white p-4 text-sm">
       <div className="flex flex-wrap items-start gap-4">
-        <canvas ref={tuval} aria-label={`${t.model} kırpma önizlemesi`} className={`${t.dikey ? "w-28" : "w-40"} rounded border border-stone-200`} />
+        <canvas ref={tuval} aria-label={`${t.model} önizlemesi`} className={`${t.dikey ? "w-28" : "w-40"} rounded border border-stone-200`} />
         <div className="min-w-48 flex-1 space-y-3">
           <label className="block">Model kodu (dosya adlarında kullanılır)
             <input list="modeller" value={t.model} onChange={(e) => degistir({ model: e.target.value })} className={alan} />
@@ -313,6 +317,13 @@ function TabloKarti({ tablo: t, seriler, hazir, kayitli, degistir, kaldir, uret,
           <div>
             <p><b>{secim.ad} serisi, {t.dikey ? "dikey" : "yatay"}</b>{kesilen > 0 ? `; resmin %${kesilen} kadarı kesilir.` : "; resim kesilmeden sığar."}</p>
             <p className="text-stone-500">Ölçüler: {secim.olculer.map((o) => yonlu(o, t.dikey)).map((o) => `${o.yukseklik}×${o.en}`).join(", ")}</p>
+          </div>
+          <div>
+            <label className="block">Aydınlatma: {t.aydinlik ? `%${t.aydinlik} (gamma ${gamma(t.aydinlik).toLocaleString("tr-TR", { minimumFractionDigits: 2 })})` : "kapalı"}
+              <input type="range" min={0} max={100} step={5} value={t.aydinlik} disabled={mesgul} className="block w-full max-w-sm disabled:opacity-50" onChange={(e) => degistir({ aydinlik: Number(e.target.value) })} />
+            </label>
+            {t.aydinlik > 0 && <p className="text-stone-500">Mockuplar aydınlatılmış resimle hazırlanır. Satılınca baskı dosyasını da bu kadar aydınlatın.</p>}
+            {basladiMi && !mesgul && <p className="text-stone-500">Aydınlatmayı değiştirirseniz yalnızca yeniden üreteceğiniz görsellere uygulanır.</p>}
           </div>
           {!basladiMi && kareyeYakin(t.en, t.boy) && <p className="text-amber-700">Resim kareye yakın; yatay mı dikey mi olacağını siz seçin.</p>}
           {!basladiMi && kesilen > 10 && <p className="text-amber-700">Kesilen kısım fazla; önizlemede önemli bir yer dışarıda kalıyorsa kırpmayı ayarlayın.</p>}

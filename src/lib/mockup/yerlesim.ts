@@ -52,6 +52,13 @@ export function enYakinSeri(oran: number, seriler: { olculer: Olcu[] }[]) {
   return fark.indexOf(Math.min(...fark));
 }
 
+/**
+ * Aydınlatma yüzdesinin gamma karşılığı ve her renk değerinin yenisi (K-68).
+ * Gamma eğrisi koyu ve orta tonları açar; siyah siyah, beyaz beyaz kalır, açık yerler patlamaz.
+ */
+export const gamma = (aydinlik: number) => 1 + aydinlik / 100;
+export const aydinlikTablosu = (aydinlik: number) => Uint8ClampedArray.from({ length: 256 }, (_, v) => Math.round(255 * (v / 255) ** (1 / gamma(aydinlik))));
+
 const harfler: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", â: "a", î: "i", û: "u" };
 
 /** Trendyol linkinde bozulmayan, tasarıma özel dosya adı kökü. */
