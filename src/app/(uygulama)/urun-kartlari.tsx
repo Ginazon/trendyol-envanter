@@ -17,7 +17,7 @@ const suzgecler: [string, (k: Kart) => boolean][] = [
   ["Hepsi", () => true],
   ["Kampanyada", (k) => suren(k, false)],
   ["Kuponlu", (k) => suren(k, true)],
-  ["İndirimsiz", (k) => k.durum === "yayinda" && !k.etiketler.some((e) => e.basladi) && !k.dinlenme],
+  ["Kampanyaya hazır", (k) => k.durum === "yayinda" && !k.dinlenme],
   ["Fiyatı dinleniyor", (k) => k.dinlenme !== null],
   ["Onay bekliyor", (k) => k.durum === "onay"],
   ["Taslak", (k) => k.durum === "taslak"],
@@ -68,7 +68,7 @@ export function UrunKartlari({ kartlar }: { kartlar: Kart[] }) {
                     </span>
                   </span>
                 ))}
-                {k.dinlenme && <span className={`${sticker} bg-amber-100 text-amber-900`} title="Son indirim, bu tarihten önce başlayan yeni indirimde önceki fiyatı düşürür.">Fiyatı dinleniyor<span className="block font-normal">{tarihYaz(k.dinlenme)} hazır</span></span>}
+                {k.dinlenme && <span className={`${sticker} bg-amber-100 text-amber-900`} title="Bu tarihten önce başlayan yeni kampanyada normal fiyatınız önceki fiyat sayılmaz.">Fiyatı dinleniyor<span className="block font-normal">{k.dinlenme >= SURESIZ ? "kupon sürdükçe yeni kampanyaya sokmayın" : `${tarihYaz(k.dinlenme)} gününe kadar yeni kampanyaya sokmayın`}</span></span>}
               </div>
               {k.durum === "onay" && <div className="mt-auto"><OnayDugmesi modeller={[k.model]} /></div>}
               {k.link && <a href={k.link} target="_blank" rel="noreferrer" className="mt-auto underline">Trendyol&apos;da aç</a>}

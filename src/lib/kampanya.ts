@@ -113,8 +113,8 @@ export type Etiket = { id: string; tur: Promosyon["tur"]; ad: string; bitis: str
 export const kapsamBelirsiz = (p: Pick<Promosyon, "tur" | "urunler" | "ayrinti">) => p.tur === "kupon" && !p.urunler.length && /belirli|seçili/i.test(p.ayrinti.kapsam ?? "");
 
 /**
- * Tasarımın süren ve başlayacak indirimleri ile son indirimden sonra dinlenmesinin bittiği gün (K-72).
- * Dinlenme yalnızca süren indirim yokken verilir; yasal hesapla aynı kayıtlara bakar.
+ * Tasarımın süren ve başlayacak indirimleri ile normal fiyatının yeniden önceki fiyat sayılacağı gün (K-72, K-75).
+ * Süren ve biten indirimlerin en geç temizleneni alınır; yasal hesapla aynı kayıtlara bakar.
  */
 export function indirimDurumu(barkodlar: string[], promosyonlar: Promosyon[], simdi: string): { etiketler: Etiket[]; dinlenme: string | null } {
   const bugun = simdi.slice(0, 10);
@@ -124,7 +124,7 @@ export function indirimDurumu(barkodlar: string[], promosyonlar: Promosyon[], si
     id: p.id, tur: p.tur, ad: p.ad, bitis: p.bitis, bitisSaati: p.ayrinti.bitisSaati ?? null, baslangic: p.baslangic, basladi: p.baslangic <= bugun, barkod: say(p),
   }));
   const temiz = ilgili.filter((p) => p.baslangic <= bugun).map((p) => temizTarih(p.bitis)).filter((t) => t > bugun).toSorted().at(-1) ?? null;
-  return { etiketler, dinlenme: etiketler.some((e) => e.basladi) ? null : temiz };
+  return { etiketler, dinlenme: temiz };
 }
 
 type Binen = Pick<Promosyon, "tur" | "ad" | "katman">;

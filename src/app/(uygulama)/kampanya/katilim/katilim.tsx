@@ -57,6 +57,8 @@ export function Katilim({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar:
 
   const degistir = (i: number, yeni: (d: Durum) => Partial<Durum>) => setDurumlar((d) => d.with(i, { ...d[i], ...yeni(d[i]) }));
   const secilenler = (d: Durum) => satirlar.filter((s) => d.secili[s.barkod]);
+  /** Yazılan fiyat son 10 günün en düşüğünden yüksekse önceki fiyat olarak gösterilemez. */
+  const dinleniyor = (h: ReturnType<typeof hesapla>) => Boolean(h?.referans && h.fiyat > h.referans.fiyat);
   const toplam = durumlar.reduce((n, d) => n + secilenler(d).length, 0);
 
   const indir = () =>
@@ -69,6 +71,8 @@ export function Katilim({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar:
         });
         return urunleri.length ? [{ id: d.id, katman: katmanOku(d.katman), baslangic: d.baslangic, bitis: d.bitis, bitisSaati: d.bitisSaati, urunler: urunleri }] : [];
       });
+      const sorunlu = durumlar.flatMap((d, i) => secilenler(d).filter((s) => dinleniyor(hesapla(i, s.barkod))).map((s) => s.barkod));
+      if (sorunlu.length && !confirm(`${sorunlu.length} ürünün fiyatı son 10 günün en düşük fiyatından yüksek; fiyatı dinleniyor olabilir:\n${[...new Set(sorunlu)].join("\n")}\n\nYine de dosyaya girsin mi?`)) return null;
       const form = new FormData();
       form.set("dosya", dosya!);
       form.set("secim", JSON.stringify(secim));
@@ -108,11 +112,12 @@ export function Katilim({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar:
       {durumlar.length > 0 && icerik && durumlar.map((d, i) => {
         const uygunlar = satirlar.filter((s) => s.teklifler[i].uygun);
         const hesaplar = new Map(uygunlar.map((s) => [s.barkod, hesapla(i, s.barkod)]));
-        const karli = uygunlar.filter((s) => {
+        const karliHepsi = uygunlar.filter((s) => {
           const h = hesaplar.get(s.barkod);
           const sonuc = (h?.birlikte ?? h?.tek)?.sonuc;
           return sonuc === "uygun" || sonuc === "hedef";
         });
+        const karli = karliHepsi.filter((s) => !dinleniyor(hesaplar.get(s.barkod) ?? null));
         const n = secilenler(d).length;
         return (
           <details key={d.id} open={uygunlar.length > 0} className="rounded-md border border-stone-200 bg-white p-4" onKeyDown={sonrakiKutu}>
@@ -129,6 +134,7 @@ export function Katilim({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar:
                   <button type="button" className={acikDugme} onClick={() => degistir(i, () => ({ secili: Object.fromEntries(karli.map((s) => [s.barkod, true])) }))}>{ayar.asgari === null ? "Zarar etmeyenleri seç" : "Asgari kârı geçenleri seç"} ({karli.length})</button>
                   <button type="button" className={acikDugme} onClick={() => degistir(i, () => ({ secili: {} }))}>Seçimi kaldır</button>
                 </div>
+                {karliHepsi.length > karli.length && <p className="text-amber-700">{karliHepsi.length - karli.length} ürün toplu seçime girmez: son 10 günde daha ucuzdu, fiyatı dinleniyor.</p>}
                 <ul className="divide-y divide-stone-100 border-t border-stone-100">
                   {uygunlar.map((s) => {
                     const { urun, olcu } = bilinenler.get(s.barkod)!;

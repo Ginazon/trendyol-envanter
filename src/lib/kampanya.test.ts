@@ -96,13 +96,16 @@ test("kampanya bitiş saatinde biter, saat yoksa gün sonunda", () => {
 test("ürünün etiketleri yalnızca katılınan ve bitmemiş indirimlerden gelir", () => {
   const bak = (liste: Promosyon[], simdi: string, barkodlar = ["A", "B"]) => indirimDurumu(barkodlar, liste, simdi);
   const suren = bak([kampanya({})], "2027-01-05T10:00");
-  assert.deepEqual([suren.etiketler.map((e) => [e.ad, e.barkod, e.basladi]), suren.dinlenme], [[["Sepet", 1, true]], null]);
+  assert.deepEqual([suren.etiketler.map((e) => [e.ad, e.barkod, e.basladi]), suren.dinlenme], [[["Sepet", 1, true]], temizTarih("2027-01-10")]);
   assert.deepEqual(bak([kampanya({ karar: "bekliyor" })], "2027-01-05T10:00"), { etiketler: [], dinlenme: null });
   assert.deepEqual(bak([kampanya({})], "2027-01-05T10:00", ["B"]), { etiketler: [], dinlenme: null });
   assert.equal(bak([kampanya({})], "2026-12-30T10:00").etiketler[0].basladi, false);
   // Bitince yasal hesabın temiz gününe kadar dinlenir.
   assert.deepEqual(bak([kampanya({})], "2027-01-11T00:00"), { etiketler: [], dinlenme: temizTarih("2027-01-10") });
   assert.equal(bak([kampanya({})], `${temizTarih("2027-01-10")}T00:00`).dinlenme, null);
+  // Kampanya bitmişken süren kupon uyarıyı kaldırmaz, uzatır.
+  const ikisi = bak([kampanya({}), kampanya({ id: "3", tur: "kupon", ad: "Kupon", urunler: [], baslangic: "2027-01-09", bitis: "2027-01-20" })], "2027-01-12T10:00");
+  assert.deepEqual([ikisi.etiketler.map((e) => e.ad), ikisi.dinlenme], [["Kupon"], temizTarih("2027-01-20")]);
   const kupon = kampanya({ id: "2", tur: "kupon", ad: "Kupon", urunler: [] });
   assert.equal(bak([kupon], "2027-01-05T10:00").etiketler[0].barkod, 2);
   assert.deepEqual(bak([{ ...kupon, ayrinti: { kapsam: "Belirli Ürünler" } }], "2027-01-05T10:00").etiketler, []);
