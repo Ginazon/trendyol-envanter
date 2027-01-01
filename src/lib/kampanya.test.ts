@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { karHesapla, varsayilanAyar } from "./fiyat.ts";
-import { enKotuKatmanlar, indirimUygula, kampanyaAdiOku, type Promosyon, referansFiyat, teklifHesapla, temizTarih, yasalReferans } from "./kampanya.ts";
+import { bitisCoz, bittiMi, enKotuKatmanlar, indirimUygula, kampanyaAdiOku, type Promosyon, referansFiyat, teklifHesapla, temizTarih, yasalReferans } from "./kampanya.ts";
 
 const ayar = { ...varsayilanAyar, hizmet: 12, hedef: 60, asgari: 30 };
 const gider = { maliyet: 400, kargo: 100, komisyon: 20 };
@@ -78,4 +78,17 @@ test("en kötü durumda aynı türden en pahalısı, farklı türlerin hepsi al�
     { tur: "kampanya", ad: "Trendyol Plus Ek", katman: yuzde(8, 25) }, { tur: "kupon", ad: "Takip", katman: yuzde(5) }, { tur: "kupon", ad: "Hedef", katman: tl(100, 1000) },
   ]);
   assert.deepEqual(k, [tl(50, 500), yuzde(8, 25), tl(100, 1000)]);
+});
+
+test("gece yarısı biten kampanyanın son günü bir önceki gündür", () => {
+  assert.deepEqual(bitisCoz("2027-01-01", "00:00"), { bitis: "2026-12-31", bitisSaati: null });
+  assert.deepEqual(bitisCoz("2027-01-01", "18:00"), { bitis: "2027-01-01", bitisSaati: "18:00" });
+  for (const saat of ["", "23:59", "99:99"]) assert.deepEqual(bitisCoz("2027-01-01", saat), { bitis: "2027-01-01", bitisSaati: null });
+  assert.deepEqual(bitisCoz("", "00:00"), { bitis: "", bitisSaati: null });
+});
+
+test("kampanya bitiş saatinde biter, saat yoksa gün sonunda", () => {
+  const p = (bitisSaati?: string) => ({ bitis: "2027-01-01", ayrinti: { bitisSaati } });
+  assert.deepEqual(["2027-01-01T17:59", "2027-01-01T18:00", "2027-01-02T00:00"].map((s) => bittiMi(p("18:00"), s)), [false, true, true]);
+  assert.deepEqual(["2027-01-01T23:59", "2027-01-02T00:00"].map((s) => bittiMi(p(), s)), [false, true]);
 });

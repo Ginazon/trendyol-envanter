@@ -40,6 +40,7 @@ export async function kampanyaVerisi(supabase: Istemci) {
     urunler,
     promosyonlar: (promosyonlar.data ?? []) as Promosyon[],
     eksik: [...(gecmisVar ? [] : ["fiyat geçmişi (0005)"]), ...(promosyonlar.error ? ["kampanya kayıtları (0006)"] : [])],
+    simdi: new Date().toLocaleString("sv-SE", { timeZone: "Europe/Istanbul" }).replace(" ", "T").slice(0, 16),
     bugun: new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }),
   };
 }

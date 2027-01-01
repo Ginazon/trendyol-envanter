@@ -9,7 +9,7 @@ export type PromosyonUrunu = { barkod: string; fiyat: number; musteri: number };
 /** Kuponda boş ürün listesi "bütün ürünler" demektir. */
 export type Promosyon = {
   id: string; tur: "kampanya" | "kupon" | "teklif"; ad: string; trendyol_id: string | null; karar: Karar; baslangic: string; bitis: string;
-  katman: Katman | null; ayrinti: { adet?: number | null; plus?: boolean; kapsam?: string; komisyon?: number; raporAnahtari?: string; raporZamani?: string; rapor?: KuponRaporu }; urunler: PromosyonUrunu[];
+  katman: Katman | null; ayrinti: { /** Son gün gün sonundan önce bitiyorsa saati ("18:00"). */ bitisSaati?: string | null; adet?: number | null; plus?: boolean; kapsam?: string; komisyon?: number; raporAnahtari?: string; raporZamani?: string; rapor?: KuponRaporu }; urunler: PromosyonUrunu[];
 };
 
 const GUN = 86_400_000;
@@ -63,6 +63,17 @@ export function giderBul(o: OlcuVerisi, komisyon: number, ayar: FiyatAyari): Gid
   const kargo = o.istisna.kargo ?? o.tarife[ayar.firma];
   return o.maliyet === null || kargo === null ? null : { maliyet: o.maliyet, kargo, komisyon };
 }
+
+export const saatMi = (s: unknown): s is string => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+
+/** Trendyol'daki bitiş anından son geçerli gün. 00:00'da biten kampanyanın son günü bir önceki gündür (K-70). */
+export function bitisCoz(tarih: string, saat: string): { bitis: string; bitisSaati: string | null } {
+  if (saat === "00:00" && gunMu(tarih)) return { bitis: new Date(Date.parse(`${tarih}T00:00:00Z`) - GUN).toISOString().slice(0, 10), bitisSaati: null };
+  return { bitis: tarih, bitisSaati: gunMu(tarih) && saatMi(saat) && saat !== "23:59" ? saat : null };
+}
+
+/** simdi: "2027-01-01T14:30", Türkiye saati. */
+export const bittiMi = (p: Pick<Promosyon, "bitis" | "ayrinti">, simdi: string) => `${p.bitis}T${p.ayrinti.bitisSaati ?? "24:00"}` <= simdi;
 
 type Aralik = { baslangic: string; bitis: string };
 export const cakisir = (a: Aralik, b: Aralik) => a.baslangic <= b.bitis && b.baslangic <= a.bitis;

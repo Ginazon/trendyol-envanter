@@ -8,13 +8,14 @@ import type { Urun } from "@/lib/kampanya-verisi";
 import { KUPON_TURLERI } from "@/lib/kupon";
 import { para, sayiOku } from "@/lib/sayi";
 import type { Sonuc } from "../../form";
+import { BitisAlani } from "../bitis-alani";
 import { promosyonKaydet } from "../islemler";
 import { alan, KatmanAlanlari, katmanOku, type KatmanYazisi, koyuDugme, sonrakiKutu, sonuclar, yuzde } from "../ortak";
 
 const turler: string[] = Object.values(KUPON_TURLERI);
 
 export function Kupon({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar: FiyatAyari; olculer: OlcuVerisi[]; urunler: Urun[]; promosyonlar: Promosyon[]; bugun: string }) {
-  const [yazi, setYazi] = useState({ tur: turler[0], model: "", adet: "", plus: false, baslangic: bugun, bitis: "" });
+  const [yazi, setYazi] = useState({ tur: turler[0], model: "", adet: "", plus: false, baslangic: bugun, bitis: "", bitisSaati: null as string | null });
   const [katmanYazisi, setKatman] = useState<KatmanYazisi>({ tur: "tl", deger: "", altLimit: "", trendyolPayi: "", enCok: "" });
   const [mesaj, setMesaj] = useState<Sonuc>(null);
   const [bekliyor, baslat] = useTransition();
@@ -50,7 +51,7 @@ export function Kupon({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar: F
     baslat(async () => {
       setMesaj(await promosyonKaydet({
         tur: "kupon", ad: yazi.tur, baslangic: yazi.baslangic, bitis: yazi.bitis, katman,
-        ayrinti: { adet, plus: yazi.plus, kapsam: urun ? urun.model : "Tüm ürünler" },
+        ayrinti: { bitisSaati: yazi.bitisSaati, adet, plus: yazi.plus, kapsam: urun ? urun.model : "Tüm ürünler" },
         urunler: urun ? satirlar.map((s) => ({ barkod: urun.varyantlar[s.o.id].barkod, fiyat: s.fiyat, musteri: Math.round(s.tek.musteri * 100) / 100 })) : [],
       }));
     });
@@ -71,7 +72,7 @@ export function Kupon({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar: F
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="text-stone-600">Kullanım sınırı (adet)<input inputMode="numeric" value={yazi.adet} placeholder="Sınırsız" onChange={(e) => degistir({ adet: e.target.value })} className={alan} /></label>
           <label className="text-stone-600">Başlangıç<input type="date" value={yazi.baslangic} onChange={(e) => degistir({ baslangic: e.target.value })} className={alan} /></label>
-          <label className="text-stone-600">Bitiş<input type="date" value={yazi.bitis} min={yazi.baslangic} onChange={(e) => degistir({ bitis: e.target.value })} className={alan} /></label>
+          <BitisAlani enAz={yazi.baslangic} degisti={degistir} />
         </div>
         <label className="flex items-center gap-2"><input type="checkbox" checked={yazi.plus} onChange={(e) => degistir({ plus: e.target.checked })} />Trendyol Plus&apos;a özel</label>
         <button type="button" onClick={kaydet} disabled={bekliyor || !gecerli || !aralikGecerli(yazi)} className={koyuDugme}>Kuponu kaydet</button>

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { aralikGecerli, type Karar, katmanGecerli, type Promosyon } from "@/lib/kampanya";
+import { aralikGecerli, type Karar, katmanGecerli, type Promosyon, saatMi } from "@/lib/kampanya";
 import { oturumZorunlu } from "@/lib/oturum";
 import type { Sonuc } from "../form";
 
@@ -27,6 +27,17 @@ export async function kararVer(id: string, karar: Karar): Promise<Sonuc> {
   const { supabase } = await oturumZorunlu();
   const { error } = await supabase.from("promosyonlar").update({ karar }).eq("id", id);
   if (error) return BAGLANTI;
+  revalidatePath("/kampanya", "layout");
+  return { tamam: true, mesaj: "" };
+}
+
+export async function bitisDegistir(id: string, bitis: string, bitisSaati: string | null): Promise<Sonuc> {
+  const { supabase } = await oturumZorunlu();
+  const { data, error } = await supabase.from("promosyonlar").select("baslangic, ayrinti").eq("id", id).single();
+  if (error) return BAGLANTI;
+  if (!aralikGecerli({ baslangic: data.baslangic, bitis })) return { tamam: false, mesaj: "Bitiş, başlangıçtan önce olamaz. Kaydedilmedi." };
+  const yazilan = await supabase.from("promosyonlar").update({ bitis, ayrinti: { ...data.ayrinti, bitisSaati: saatMi(bitisSaati) ? bitisSaati : null } }).eq("id", id);
+  if (yazilan.error) return BAGLANTI;
   revalidatePath("/kampanya", "layout");
   return { tamam: true, mesaj: "" };
 }

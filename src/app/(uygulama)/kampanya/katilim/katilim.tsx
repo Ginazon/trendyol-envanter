@@ -9,10 +9,11 @@ import { gonder, gonderIndir } from "@/lib/indir";
 import { para, sayiOku } from "@/lib/sayi";
 import type { KampanyaDosyasi } from "@/lib/trendyol/kampanya-dosyasi";
 import { acikDugme, alan, KatmanAlanlari, katmanOku, katmanYaz, type KatmanYazisi, koyuDugme, sonrakiKutu, sonuclar, tarihYaz, yuzde } from "../ortak";
+import { BitisAlani } from "../bitis-alani";
 import type { KampanyaSecimi } from "./dosya/route";
 
 const YOL = "/kampanya/katilim/dosya";
-type Durum = { id: string; ad: string; katman: KatmanYazisi; baslangic: string; bitis: string; fiyatlar: Record<string, string>; secili: Record<string, boolean> };
+type Durum = { id: string; ad: string; katman: KatmanYazisi; baslangic: string; bitis: string; bitisSaati: string | null; fiyatlar: Record<string, string>; secili: Record<string, boolean> };
 type Bilinen = { urun: Urun; olcu: OlcuVerisi; varyant: Varyant };
 
 export function Katilim({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar: FiyatAyari; olculer: OlcuVerisi[]; urunler: Urun[]; promosyonlar: Promosyon[]; bugun: string }) {
@@ -46,7 +47,7 @@ export function Katilim({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar:
       form.set("dosya", secilen);
       const gelen: KampanyaDosyasi = await (await gonder(YOL, form)).json();
       setDurumlar(gelen.kampanyalar.map((k, i) => ({
-        ...k, katman: katmanYaz(kampanyaAdiOku(k.ad)), baslangic: bugun, bitis: "", secili: {},
+        ...k, katman: katmanYaz(kampanyaAdiOku(k.ad)), baslangic: bugun, bitis: "", bitisSaati: null, secili: {},
         fiyatlar: Object.fromEntries(gelen.satirlar.map((s) => [s.barkod, String(s.teklifler[i].enCok).replace(".", ",")])),
       })));
       setIcerik(gelen);
@@ -66,7 +67,7 @@ export function Katilim({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar:
           if (!fiyat) throw new Error(`${s.barkod}: fiyat okunamadı.`);
           return { barkod: s.barkod, fiyat };
         });
-        return urunleri.length ? [{ id: d.id, katman: katmanOku(d.katman), baslangic: d.baslangic, bitis: d.bitis, urunler: urunleri }] : [];
+        return urunleri.length ? [{ id: d.id, katman: katmanOku(d.katman), baslangic: d.baslangic, bitis: d.bitis, bitisSaati: d.bitisSaati, urunler: urunleri }] : [];
       });
       const form = new FormData();
       form.set("dosya", dosya!);
@@ -122,7 +123,7 @@ export function Katilim({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar:
                 <KatmanAlanlari deger={d.katman} degistir={(yeni) => degistir(i, (x) => ({ katman: { ...x.katman, ...yeni } }))} />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="text-stone-600">Başlangıç<input type="date" value={d.baslangic} onChange={(e) => degistir(i, () => ({ baslangic: e.target.value }))} className={alan} /></label>
-                  <label className="text-stone-600">Bitiş<input type="date" value={d.bitis} min={d.baslangic} onChange={(e) => degistir(i, () => ({ bitis: e.target.value }))} className={alan} /></label>
+                  <BitisAlani enAz={d.baslangic} degisti={(b) => degistir(i, () => b)} />
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={acikDugme} onClick={() => degistir(i, () => ({ secili: Object.fromEntries(karli.map((s) => [s.barkod, true])) }))}>{ayar.asgari === null ? "Zarar etmeyenleri seç" : "Asgari kârı geçenleri seç"} ({karli.length})</button>

@@ -9,6 +9,7 @@ import type { Urun } from "@/lib/kampanya-verisi";
 import { para, sayiOku } from "@/lib/sayi";
 import type { Sonuc } from "../form";
 import { promosyonKaydet } from "./islemler";
+import { BitisAlani } from "./bitis-alani";
 import { acikDugme, alan, sonrakiKutu, sonuclar, tarihYaz, yuzde } from "./ortak";
 
 const SATIR = 5;
@@ -20,7 +21,7 @@ export function Hesaplayici({ ayar, olculer, urunler, promosyonlar, bugun }: { a
   const [model, setModel] = useState("");
   const [olcuId, setOlcuId] = useState(olculer[0].id);
   const [teklifler, setTeklifler] = useState(bos);
-  const [yazi, setYazi] = useState({ sepet: "", kupon: "", limit: "", pay: "", baslangic: bugun, bitis: "" });
+  const [yazi, setYazi] = useState({ sepet: "", kupon: "", limit: "", pay: "", baslangic: bugun, bitis: "", bitisSaati: null as string | null });
   const [mesaj, setMesaj] = useState<Sonuc>(null);
   const [bekliyor, baslat] = useTransition();
 
@@ -59,7 +60,7 @@ export function Hesaplayici({ ayar, olculer, urunler, promosyonlar, bugun }: { a
       const barkodlar = urun ? [urun.varyantlar[olcu.id].barkod] : urunler.flatMap((u) => u.varyantlar[olcu.id]?.barkod ?? []);
       setMesaj(await promosyonKaydet({
         tur: "teklif", ad: `${urun?.model ?? "Bütün tasarımlar"} ${olcu.yukseklik} × ${olcu.en}: ${para(s.fiyat)} TL, komisyon ${yuzde(s.komisyon)}`, baslangic: yazi.baslangic, bitis: yazi.bitis, katman: null,
-        ayrinti: { komisyon: s.komisyon }, urunler: barkodlar.map((barkod) => ({ barkod, fiyat: s.fiyat, musteri: Math.round(s.h.musteri * 100) / 100 })),
+        ayrinti: { bitisSaati: yazi.bitisSaati, komisyon: s.komisyon }, urunler: barkodlar.map((barkod) => ({ barkod, fiyat: s.fiyat, musteri: Math.round(s.h.musteri * 100) / 100 })),
       }));
     });
 
@@ -108,7 +109,7 @@ export function Hesaplayici({ ayar, olculer, urunler, promosyonlar, bugun }: { a
         </fieldset>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-stone-600">Kampanya başlangıcı<input type="date" value={yazi.baslangic} onChange={(e) => yaziDegistir({ baslangic: e.target.value })} className={alan} /></label>
-          <label className="text-stone-600">Kampanya bitişi<input type="date" value={yazi.bitis} min={yazi.baslangic} onChange={(e) => yaziDegistir({ bitis: e.target.value })} className={alan} /></label>
+          <BitisAlani ad="Kampanya bitişi" enAz={yazi.baslangic} degisti={yaziDegistir} />
         </div>
       </section>
 

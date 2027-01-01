@@ -1,9 +1,9 @@
-import { aralikGecerli, indirimUygula, type Katman, katmanGecerli } from "@/lib/kampanya";
+import { aralikGecerli, indirimUygula, type Katman, katmanGecerli, saatMi } from "@/lib/kampanya";
 import { oturumZorunlu } from "@/lib/oturum";
 import { DosyaHatasi } from "@/lib/trendyol/ice-aktar";
 import { kampanyaOku, kampanyaYaz } from "@/lib/trendyol/kampanya-dosyasi";
 
-export type KampanyaSecimi = { id: string; katman: Katman; baslangic: string; bitis: string; urunler: { barkod: string; fiyat: number }[] };
+export type KampanyaSecimi = { id: string; katman: Katman; baslangic: string; bitis: string; bitisSaati: string | null; urunler: { barkod: string; fiyat: number }[] };
 
 /** Katılım dosyasını okur; "secim" gönderilirse doldurulmuş dosyayı verir ve kampanyaları kaydeder. */
 export async function POST(request: Request) {
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     let secim: KampanyaSecimi[];
     try {
       secim = (JSON.parse(istenen) as KampanyaSecimi[]).map((k) => ({
-        id: String(k.id), baslangic: k.baslangic, bitis: k.bitis,
+        id: String(k.id), baslangic: k.baslangic, bitis: k.bitis, bitisSaati: saatMi(k.bitisSaati) ? k.bitisSaati : null,
         katman: { tur: k.katman.tur, deger: Number(k.katman.deger), altLimit: Number(k.katman.altLimit), trendyolPayi: Number(k.katman.trendyolPayi) },
         urunler: k.urunler.map((u) => ({ barkod: String(u.barkod), fiyat: Math.round(Number(u.fiyat) * 100) / 100 })),
       }));
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     const eski = await supabase.from("promosyonlar").select("id").eq("tur", "kampanya").eq("karar", "bekliyor").in("trendyol_id", secim.map((k) => k.id));
     const yeni = eski.error ? eski : await supabase.from("promosyonlar").insert(
       secim.map((k) => ({
-        tur: "kampanya", trendyol_id: k.id, ad: icerik.kampanyalar.find((x) => x.id === k.id)!.ad, baslangic: k.baslangic, bitis: k.bitis, katman: k.katman,
+        tur: "kampanya", trendyol_id: k.id, ad: icerik.kampanyalar.find((x) => x.id === k.id)!.ad, baslangic: k.baslangic, bitis: k.bitis, katman: k.katman, ayrinti: k.bitisSaati ? { bitisSaati: k.bitisSaati } : {},
         urunler: k.urunler.map((u) => ({ ...u, musteri: Math.round(indirimUygula(u.fiyat, [k.katman]).musteri * 100) / 100 })),
       })),
     );

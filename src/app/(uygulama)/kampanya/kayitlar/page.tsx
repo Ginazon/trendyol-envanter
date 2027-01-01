@@ -11,7 +11,7 @@ export default async function KayitlarSayfasi() {
   return (
     <>
       <Baslik secili="/kampanya/kayitlar" eksik={veri.eksik}>Hazırladığınız kampanya, kupon ve teklifler. Kararı işaretleyin: katıldığınız kampanyanın fiyatı, sonraki indirimin yasal önceki fiyat hesabına girer.</Baslik>
-      <Kayitlar promosyonlar={veri.promosyonlar} bugun={veri.bugun} />
+      <Kayitlar promosyonlar={veri.promosyonlar} simdi={veri.simdi} />
     </>
   );
 }
