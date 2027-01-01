@@ -15,22 +15,23 @@ type Satir = {
 };
 const GUN = 86_400_000;
 /** Trendyol bilgisi bundan eskiyse hatırlatılır. */
-const ESKI_GUN = 7;
+const ESKI_GUN = 30;
 const YAKIN_GUN = 2;
 
 export default async function Ozet() {
   const { supabase } = await oturumZorunlu();
-  const [tasarimlar, beklemede, olculer, promosyon, aktarma, gorev, gecmis, indirildi] = await Promise.all([
+  const [tasarimlar, beklemede, olculer, promosyon, aktarma, fiyatDosyasi, gorev, gecmis, indirildi] = await Promise.all([
     supabase.from("tasarimlar").select("model_kodu, ad, durum, olusturma, gorseller, varyantlar(barkod, istisna_fiyat, trendyol_fiyat, trendyol_stok, trendyol_link, olcu:olculer(fiyat))").neq("durum", "beklemede").order("olusturma", { ascending: false }),
     supabase.from("tasarimlar").select("id", { count: "exact", head: true }).eq("durum", "beklemede"),
     supabase.from("olculer").select("id", { count: "exact", head: true }),
     supabase.from("promosyonlar").select(PROMOSYON_ALANLARI).order("baslangic", { ascending: false }).limit(500),
     supabase.from("dosya_gecmisi").select("zaman").eq("tur", "ice_aktarma").order("zaman", { ascending: false }).limit(1),
+    supabase.from("dosya_gecmisi").select("zaman").eq("tur", "stok_fiyat").order("zaman", { ascending: false }).limit(1),
     supabase.from("uyandirma").select("son_calisma").maybeSingle(),
     supabase.from("dosya_gecmisi").select("id, dosya_adi, satir_sayisi, zaman").order("zaman", { ascending: false }).limit(5),
     indirilmeleriAl(supabase),
   ]);
-  const hata = [tasarimlar, beklemede, olculer, promosyon, aktarma, gorev, gecmis].some((s) => s.error) || !indirildi;
+  const hata = [tasarimlar, beklemede, olculer, promosyon, aktarma, fiyatDosyasi, gorev, gecmis].some((s) => s.error) || !indirildi;
   const simdi = simdiAl();
   const bugun = simdi.slice(0, 10);
   const promosyonlar = (promosyon.data ?? []) as Promosyon[];
@@ -54,13 +55,17 @@ export default async function Ozet() {
   // Biten kayıt da kararı verilmedikçe yasal 10 gün hesabına giremez.
   const kararsiz = promosyonlar.filter((p) => p.karar === "bekliyor" && temizTarih(p.bitis) > bugun);
   const aktarmaGunu = aktarma.data?.[0] ? Math.floor((Date.parse(`${simdi}:00+03:00`) - Date.parse(aktarma.data[0].zaman)) / GUN) : null;
+  // Yeni fiyat, geçmişe ancak içe aktarmayla girer; 10 günlük önceki fiyat buna dayanır (K-73).
+  const fiyatZamani = fiyatDosyasi.data?.[0]?.zaman;
+  const fiyatBekliyor = Boolean(fiyatZamani) && Date.parse(fiyatZamani) > Date.parse(aktarma.data?.[0]?.zaman ?? "1970-01-01");
   const yapilacaklar: [string, string, string][] = [
     ...(kararsiz.length ? [["kararsiz", `${kararsiz.length} kampanya veya kuponun kararı işaretlenmemiş: ${kararsiz.map((p) => p.ad).join("; ")}`, "/kampanya/kayitlar"] as [string, string, string]] : []),
     ...promosyonlar.filter((p) => p.karar === "katildi" && p.baslangic <= bugun && p.bitis <= yakin && !bittiMi(p, simdi)).map((p): [string, string, string] => [p.id, `${p.ad}: ${tarihYaz(p.bitis)}${p.ayrinti.bitisSaati ? ` ${p.ayrinti.bitisSaati}` : ""} bitiyor`, "/kampanya/kayitlar"]),
     ...promosyonlar.filter((p) => p.karar === "katildi" && kapsamBelirsiz(p) && !bittiMi(p, simdi)).map((p): [string, string, string] => [`${p.id}-kapsam`, `${p.ad}: raporda hangi ürünlerde olduğu yazmıyor, kartlarda görünmez`, "/kampanya/kayitlar"]),
     ...(say("taslak") ? [["taslak", `${say("taslak")} taslağın yükleme Excel'i indirilmedi`, "/yeni"] as [string, string, string]] : []),
-    ...(say("onay") ? [["onay", `${say("onay")} ürün Trendyol onayında; onaylanınca içe aktarın`, "/ice-aktar"] as [string, string, string]] : []),
-    ...(aktarmaGunu !== null && aktarmaGunu >= ESKI_GUN ? [["aktarma", `Trendyol stok ve fiyatları ${aktarmaGunu} gün önce alındı; güncel dosyaları içe aktarın`, "/ice-aktar"] as [string, string, string]] : []),
+    ...(say("onay") ? [["onay", `${say("onay")} ürün Trendyol onayında; onaylanınca "Onaylandı" olarak işaretleyin`, "/yeni"] as [string, string, string]] : []),
+    ...(fiyatBekliyor ? [["fiyat", "Son stok ve fiyat dosyasından sonra içe aktarma yapılmadı; son 10 günün fiyatı eksik kalır", "/ice-aktar"] as [string, string, string]] : []),
+    ...(!fiyatBekliyor && aktarmaGunu !== null && aktarmaGunu >= ESKI_GUN ? [["aktarma", `Trendyol stok ve fiyatları ${aktarmaGunu} gün önce alındı; güncel dosyaları içe aktarın`, "/ice-aktar"] as [string, string, string]] : []),
   ];
 
   return (

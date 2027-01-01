@@ -5,6 +5,7 @@ import { ortamAl, type Taslak, taslaklariAl } from "@/lib/trendyol/sablon";
 import { baslikYaz, EN_UZUN_BASLIK, EN_UZUN_MODEL, sabitSorunlari, tasarimSatirlari } from "@/lib/trendyol/yukleme";
 import { Form } from "../form";
 import { LinkKutulari } from "../linkler/kutular";
+import { OnayDugmesi } from "../urunler/onay";
 import { IndirFormu } from "./indir-formu";
 import { tasarimKaydet } from "./islemler";
 import { MetinKutulari } from "./oneri";
@@ -86,11 +87,12 @@ export default async function YeniUrun({ searchParams }: { searchParams: Promise
       {liste.length > 0 && <div className="mt-8"><IndirFormu kapali={sabitEksik.length > 0 || liste.every((x) => x.sorunlar.length > 0)} /></div>}
       {([
         ["Taslaklar", "Eksiği olmayanlar işaretli gelir; istediğiniz kadar biriktirip tek dosyada indirebilirsiniz.", liste.filter((x) => !x.t.indirildi)],
-        ["Dosyası indirildi, onay bekliyor", "Trendyol onaylayınca İçe aktar yapın, buradan çıkar. Yeniden göndermek gerekirse işaretleyin.", liste.filter((x) => x.t.indirildi)],
+        ["Dosyası indirildi, onay bekliyor", "Trendyol onaylayınca ürünün içindeki “Onaylandı”ya basın, buradan çıkar. Yeniden göndermek gerekirse soldaki kutuyu işaretleyin.", liste.filter((x) => x.t.indirildi)],
       ] as const).map(([ad, aciklama, grup], sira) => (sira === 0 || grup.length > 0) && (
       <section key={ad}>
       <h2 className="mt-8 font-medium">{ad} ({grup.length})</h2>
       <p className="mt-1 text-sm text-stone-600">{aciklama}</p>
+      {sira === 1 && grup.length > 1 && <div className="mt-2"><OnayDugmesi modeller={grup.map((x) => x.t.model_kodu)} ad={`Hepsi onaylandı (${grup.length})`} /></div>}
       <div className="mt-3 divide-y divide-stone-200 rounded-md border border-stone-200 bg-white empty:hidden">
         {grup.map(({ t, baslik, satirlar, sorunlar }) => (
           <div key={t.id} className="flex items-start gap-3 px-4 py-3 text-sm">
@@ -102,6 +104,7 @@ export default async function YeniUrun({ searchParams }: { searchParams: Promise
                 <span className="mt-0.5 block text-stone-600">{baslik} ({baslik.length}/{EN_UZUN_BASLIK})</span>
                 {sorunlar.length ? <span className="mt-0.5 block text-amber-700">Eksik: {sorunlar.join(", ")}</span> : <span className="mt-0.5 block text-green-700">{t.indirildi ? `Dosyası ${zaman(t.indirildi)} indirildi` : "Dosyaya hazır"}</span>}
               </summary>
+              {t.indirildi && <div className="mt-3"><OnayDugmesi modeller={[t.model_kodu]} /></div>}
               {satirlar.length > 0 && (
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full text-left">

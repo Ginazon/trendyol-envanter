@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Etiket } from "@/lib/kampanya";
 import { para } from "@/lib/sayi";
+import { OnayDugmesi } from "./urunler/onay";
 import { tarihYaz } from "./kampanya/ortak";
 
 export type Kart = {
@@ -69,6 +70,7 @@ export function UrunKartlari({ kartlar }: { kartlar: Kart[] }) {
                 ))}
                 {k.dinlenme && <span className={`${sticker} bg-amber-100 text-amber-900`} title="Son indirim, bu tarihten önce başlayan yeni indirimde önceki fiyatı düşürür.">Fiyatı dinleniyor<span className="block font-normal">{tarihYaz(k.dinlenme)} hazır</span></span>}
               </div>
+              {k.durum === "onay" && <div className="mt-auto"><OnayDugmesi modeller={[k.model]} /></div>}
               {k.link && <a href={k.link} target="_blank" rel="noreferrer" className="mt-auto underline">Trendyol&apos;da aç</a>}
             </div>
           </li>

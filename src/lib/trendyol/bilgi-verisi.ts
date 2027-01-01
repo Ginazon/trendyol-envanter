@@ -8,7 +8,7 @@ import { type BilgiModeli, urunBilgiOku, urunDosyasiKur } from "./urun-bilgi";
 
 type Satir = Record<string, string | number>;
 type Kaynak = { urun_listesi?: Satir; stok_fiyat?: Satir };
-type Kayit = { id: string; model_kodu: string; gorseller: string[]; varyantlar: { id: string; barkod: string; guncelleme: string; kaynak: Kaynak; olcu: { yukseklik: number; en: number } | null }[] };
+type Kayit = { id: string; model_kodu: string; durum: string; gorseller: string[]; varyantlar: { id: string; barkod: string; guncelleme: string; kaynak: Kaynak; olcu: { yukseklik: number; en: number } | null }[] };
 export type BilgiSatiri = Bilgi & Pick<BilgiModeli, "model"> & { varyant: number; desiFarki: number };
 
 /** Model koduna göre gönderilmeyi bekleyen değişiklikler. */
@@ -22,7 +22,7 @@ const sablonAl = () => (sablon ??= readFile(path.join(process.cwd(), "src/lib/tr
 /** Yayındaki kanvas ürünlerin son bilinen Trendyol bilgileri ve bunlardan kurulan dosya. */
 export async function bilgiVerisi(supabase: Awaited<ReturnType<typeof sunucuIstemcisi>>) {
   const [tasarimlar, ayarlar, bos] = await Promise.all([
-    supabase.from("tasarimlar").select("id, model_kodu, gorseller, varyantlar(id, barkod, guncelleme, kaynak, olcu:olculer(yukseklik, en))").neq("durum", "beklemede").order("model_kodu"),
+    supabase.from("tasarimlar").select("id, model_kodu, durum, gorseller, varyantlar(id, barkod, guncelleme, kaynak, olcu:olculer(yukseklik, en))").neq("durum", "beklemede").order("model_kodu"),
     supabase.from("ayarlar").select("anahtar, deger").in("anahtar", ["paket_kalinligi_cm", BEKLEYEN]),
     sablonAl(),
   ]);
@@ -36,5 +36,5 @@ export async function bilgiVerisi(supabase: Awaited<ReturnType<typeof sunucuIste
   const kalinlik = Number(ayar.paket_kalinligi_cm ?? 5);
   const desiler = new Map(varyantlar.flatMap((v) => (v.olcu ? [[v.barkod, desi(v.olcu.yukseklik, v.olcu.en, kalinlik)] as const] : [])));
   const liste = modeller.map(({ satirlar, ...m }): BilgiSatiri => ({ ...m, varyant: satirlar.length, desiFarki: satirlar.filter((s) => (desiler.get(s.barkod) ?? s.desi) !== s.desi).length }));
-  return { kayitlar, varyantlar, dosya, modeller, desiler, liste, bekleyenler: (ayar[BEKLEYEN] ?? {}) as Bekleyenler, tarih: varyantlar.map((v) => v.guncelleme).toSorted()[0] ?? null };
+  return { kayitlar, varyantlar, dosya, modeller, desiler, liste, aktarilmayan: kayitlar.filter((k) => k.durum !== "taslak" && !k.varyantlar.some((v) => v.kaynak.urun_listesi)).map((k) => k.model_kodu), bekleyenler: (ayar[BEKLEYEN] ?? {}) as Bekleyenler, tarih: varyantlar.map((v) => v.guncelleme).toSorted()[0] ?? null };
 }

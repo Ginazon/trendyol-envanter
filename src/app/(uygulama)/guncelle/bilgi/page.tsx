@@ -16,6 +16,7 @@ export default async function Bilgi() {
       <p className="mt-3 max-w-3xl text-sm text-stone-600">
         Değişiklikleri kaydedip biriktirebilirsiniz; hazır olunca hepsi tek Excel&apos;de iner, onu Trendyol&apos;a yüklersiniz. Başlık, açıklama ve görseller tasarımın bütün ölçülerinde ortaktır, bu yüzden metne ölçü yazmayın.
       </p>
+      {veri && veri.aktarilmayan.length > 0 && <p className="mt-2 max-w-3xl text-sm text-amber-700">Elle onaylanan {veri.aktarilmayan.join(", ")} burada görünmez; bilgisini güncellemek için bir kez <Link href="/ice-aktar" className="underline">İçe aktarın</Link>.</p>}
       {!veri ? <p role="alert" className="mt-4 text-sm text-red-700">Ürünler okunamadı.</p>
         : !veri.tarih ? <p className="mt-4 text-sm">Yayında kanvas ürün yok. Önce <Link href="/ice-aktar" className="underline">İçe aktar</Link> sayfasını kullanın.</p>
         : <>

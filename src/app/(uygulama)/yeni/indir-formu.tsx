@@ -19,7 +19,7 @@ export function IndirFormu({ kapali }: { kapali: boolean }) {
         setBekliyor(true);
         setMesaj(null);
         try {
-          setMesaj({ tamam: true, metin: `${await gonderIndir("/yeni/indir", form)} indi. Trendyol'a yükleyin; ürünler onaylanınca İçe aktar yapın.` });
+          setMesaj({ tamam: true, metin: `${await gonderIndir("/yeni/indir", form)} indi. Trendyol'a yükleyin; ürünler onaylanınca aşağıda "Onaylandı" olarak işaretleyin.` });
           router.refresh();
         } catch (hata) {
           setMesaj({ tamam: false, metin: hata instanceof Error ? hata.message : "Dosya indirilemedi." });
