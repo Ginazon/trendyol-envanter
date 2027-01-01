@@ -28,7 +28,7 @@ export function Kayitlar({ promosyonlar, bugun }: { promosyonlar: Promosyon[]; b
           <p className="text-stone-600">
             {[p.katman && katmanMetni(p.katman), p.ayrinti.kapsam ?? `${p.urunler.length} ürün`, p.ayrinti.adet && `${p.ayrinti.adet} adet`, p.ayrinti.plus && "Plus'a özel"].filter(Boolean).join(" · ")}
           </p>
-          {p.tur !== "kupon" && p.karar === "katildi" && <p className="text-stone-500">Bu ürünlerin normal fiyatı {tarihYaz(temizTarih(p.bitis))} gününden itibaren yeniden önceki fiyat sayılabilir.</p>}
+          {p.karar === "katildi" && <p className="text-stone-500">Bu ürünlerin normal fiyatı {tarihYaz(temizTarih(p.bitis))} gününden itibaren yeniden önceki fiyat sayılabilir.</p>}
         </div>
         <div className="flex items-center gap-2">
           <select aria-label={`${p.ad} kararı`} value={p.karar} disabled={bekliyor} onChange={(e) => yap(() => kararVer(p.id, e.target.value as Karar))} className="rounded border border-stone-300 bg-white px-2 py-1.5">

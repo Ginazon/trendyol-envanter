@@ -10,7 +10,7 @@ test("net kâr elle yapılan hesapla kuruşu kuruşuna aynı", () => {
   const h = karHesapla(1200, gider, ayar);
   assert.deepEqual([h.netSatis, h.komisyonGideri, h.hizmet, h.kar, h.maliyetOrani, h.satisOrani], [1000, 200, 10, 290, 72.5, 29]);
   // 1200 − 240 − 120 − 12 − 10 stopaj = 818
-  assert.deepEqual([h.stopaj, h.hesabaGecen], [10, 818]);
+  assert.deepEqual([h.stopaj, h.hesabaGecen, h.komisyonKdvli], [10, 818, 240]);
   // Kuruşlu örnek: 1239,90 → 1033,25; %21 → 216,98; 13,19 → 10,99
   const k = karHesapla(1239.9, { maliyet: 350, kargo: 114.1, komisyon: 21 }, varsayilanAyar);
   assert.deepEqual([k.netSatis, k.komisyonGideri, k.hizmet, k.kar], [1033.25, 216.98, 10.99, 341.18]);

@@ -23,7 +23,8 @@ export function karHesapla(fiyat: number, { maliyet, kargo, komisyon }: Gider, a
   const stopaj = kurus((netSatis * ayar.stopaj) / 100);
   const kar = kurus(netSatis - komisyonGideri - kargo - hizmet - maliyet - iadePayi - ayar.reklam);
   return {
-    netSatis, komisyonGideri, kargo, hizmet, maliyet, iadePayi, reklam: ayar.reklam, kar, stopaj,
+    /** komisyonKdvli: Trendyol'un satıştan kestiği tutar; kârdan KDV hariç olan komisyonGideri düşer. */
+    netSatis, komisyonGideri, komisyonKdvli: kurus((fiyat * komisyon) / 100), kargo, hizmet, maliyet, iadePayi, reklam: ayar.reklam, kar, stopaj,
     /** Kârın maliyete ve KDV hariç satışa oranı, yüzde. */
     maliyetOrani: maliyet > 0 ? kurus((kar / maliyet) * 100) : null,
     satisOrani: netSatis > 0 ? kurus((kar / netSatis) * 100) : null,

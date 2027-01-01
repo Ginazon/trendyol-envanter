@@ -68,10 +68,11 @@ export function KarTablosu({ ayar: ilk, olculer }: { ayar: FiyatAyari; olculer: 
             <span className="text-stone-600">{ayar.hedef === null ? "Önce hedef kârı yazın." : altinda ? `${altinda} ölçü hedefin altında.` : "Bütün ölçüler hedefi tutturuyor."}</span>
           </div>
         </section>
-        <div className="mt-4 overflow-x-auto rounded-md border border-stone-200 bg-white">
+        <p className="mt-4 text-stone-600">Komisyon ve kargo sütunları KDV hariçtir. Bütün kesintiler için ölçünün adına basın.</p>
+        <div className="mt-2 overflow-x-auto rounded-md border border-stone-200 bg-white">
           <table className="w-full whitespace-nowrap text-right">
             <thead className="border-b border-stone-200 text-stone-500">
-              <tr>{["Ölçü", "Maliyet", "Satış fiyatı", "Net kâr", "Maliyete göre", "Satışa göre", "Başa baş", "Asgari fiyat", "Hedef fiyat", "TEX / Aras"].map((b, i) => <th key={b} className={`px-2 py-2 font-normal ${i ? "" : "text-left"}`}>{b}</th>)}</tr>
+              <tr>{["Ölçü", "Maliyet", "Satış fiyatı", "Komisyon", "Net kâr", "Maliyete göre", "Satışa göre", "Başa baş", "Asgari fiyat", "Hedef fiyat", "TEX / Aras"].map((b, i) => <th key={b} className={`px-2 py-2 font-normal ${i ? "" : "text-left"}`}>{b}</th>)}</tr>
             </thead>
             <tbody>
               {hesaplar.map(({ o, y, h, basaBas, asgari, hedef }, i) => {
@@ -79,11 +80,12 @@ export function KarTablosu({ ayar: ilk, olculer }: { ayar: FiyatAyari; olculer: 
                 const detay = acik === o.id;
                 return (
                   <Fragment key={o.id}>
-                    {o.seri !== olculer[i - 1]?.seri && <tr className="bg-stone-50"><td colSpan={10} className="px-2 py-1 text-left font-medium">{o.seri} serisi</td></tr>}
+                    {o.seri !== olculer[i - 1]?.seri && <tr className="bg-stone-50"><td colSpan={11} className="px-2 py-1 text-left font-medium">{o.seri} serisi</td></tr>}
                     <tr className="border-t border-stone-100">
                       <td className="px-2 py-1 text-left"><button type="button" aria-expanded={detay} onClick={() => setAcik(detay ? null : o.id)} className="underline decoration-dotted">{ad}</button></td>
                       <td className="px-2"><input name={`maliyet-${o.id}`} inputMode="decimal" value={y.maliyet} aria-label={`${ad} maliyet`} onChange={(e) => degistir(o.id, { maliyet: e.target.value })} className={`${alan} w-20`} /></td>
                       <td className="px-2"><input name={`fiyat-${o.id}`} inputMode="decimal" value={y.fiyat} aria-label={`${ad} satış fiyatı`} onChange={(e) => degistir(o.id, { fiyat: e.target.value })} className={`${alan} w-24`} /></td>
+                      <td className="px-2 text-stone-600">{para(h?.komisyonGideri ?? null)}</td>
                       <td className={`px-2 font-medium ${renk(h?.maliyetOrani ?? null)}`}>{para(h?.kar ?? null)}</td>
                       <td className={`px-2 ${renk(h?.maliyetOrani ?? null)}`}>{yuzde(h?.maliyetOrani ?? null)}</td>
                       <td className="px-2">{yuzde(h?.satisOrani ?? null)}</td>
@@ -94,11 +96,11 @@ export function KarTablosu({ ayar: ilk, olculer }: { ayar: FiyatAyari; olculer: 
                     </tr>
                     {/* Kapalıyken de formda kalır; yoksa kaydedince elle girilen değerler silinirdi. */}
                     <tr hidden={!detay} className="bg-stone-50">
-                      <td colSpan={10} className="whitespace-normal px-4 py-3 text-left">
+                      <td colSpan={11} className="whitespace-normal px-4 py-3 text-left">
                         <div className="flex flex-wrap items-start gap-6">
                           {h && (
                             <dl className="grid grid-cols-[auto_auto] gap-x-6 gap-y-0.5">
-                              {([["Net satış (KDV hariç)", h.netSatis], ["− Komisyon (KDV hariç)", h.komisyonGideri], ["− Kargo (KDV hariç)", h.kargo], ["− Hizmet bedeli (KDV hariç)", h.hizmet], ["− Maliyet", h.maliyet], ["− İade payı", h.iadePayi], ["− Reklam payı", h.reklam], ["= Net kâr (gelir vergisi öncesi)", h.kar], ["Stopaj (kârdan düşülmez)", h.stopaj], ["Hesaba geçen tutar", h.hesabaGecen]] as const).map(([k, v]) => (
+                              {([["Net satış (KDV hariç)", h.netSatis], ["− Komisyon (KDV hariç)", h.komisyonGideri], ["− Kargo (KDV hariç)", h.kargo], ["− Hizmet bedeli (KDV hariç)", h.hizmet], ["− Maliyet", h.maliyet], ["− İade payı", h.iadePayi], ["− Reklam payı", h.reklam], ["= Net kâr (gelir vergisi öncesi)", h.kar], ["Stopaj (kârdan düşülmez)", h.stopaj], ["Trendyol'un kestiği komisyon (KDV dahil)", h.komisyonKdvli], ["Hesaba geçen tutar", h.hesabaGecen]] as const).map(([k, v]) => (
                                 <Fragment key={k}><dt className={k.startsWith("=") ? "font-medium" : "text-stone-600"}>{k}</dt><dd className={`text-right ${k.startsWith("=") ? "font-medium" : ""}`}>{para(v)}</dd></Fragment>
                               ))}
                             </dl>

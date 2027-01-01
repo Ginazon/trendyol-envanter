@@ -67,16 +67,28 @@ export function giderBul(o: OlcuVerisi, komisyon: number, ayar: FiyatAyari): Gid
 type Aralik = { baslangic: string; bitis: string };
 export const cakisir = (a: Aralik, b: Aralik) => a.baslangic <= b.bitis && b.baslangic <= a.bitis;
 
-/** Fiyat kaydındaki ve katılınan kampanyalardaki en düşük fiyat. Kupon sayılmaz; yönetmelikte açıkça geçmez (K-56). */
+/** Fiyat kaydındaki, katılınan kampanyalardaki ve açılan kuponlardaki en düşük fiyat (K-56, K-67). Kupon, aynı günlerdeki kampanya fiyatından da düşülür. */
 export function yasalReferans(gecmis: FiyatKaydi[], promosyonlar: Promosyon[], barkod: string, baslangic: string): { fiyat: number; tam: boolean; kampanya: string | null } | null {
   const gun = (fark: number) => new Date(Date.parse(`${baslangic}T00:00:00Z`) + fark * GUN).toISOString().slice(0, 10);
   const pencere = { baslangic: gun(-REFERANS_GUN), bitis: gun(-1) };
   let sonuc: ReturnType<typeof yasalReferans> = null;
   const kayit = referansFiyat(gecmis, baslangic);
-  if (kayit) sonuc = { ...kayit, kampanya: null };
-  for (const p of promosyonlar) {
-    if (p.tur === "kupon" || p.karar !== "katildi" || !cakisir(p, pencere)) continue;
-    for (const u of p.urunler) if (u.barkod === barkod && (!sonuc || u.musteri < sonuc.fiyat)) sonuc = { fiyat: u.musteri, tam: kayit?.tam ?? false, kampanya: p.ad };
+  const gecerli = promosyonlar.filter((p) => p.karar === "katildi" && cakisir(p, pencere));
+  const kuponlar = gecerli.filter((p) => p.tur === "kupon" && p.katman && (!p.urunler.length || p.urunler.some((u) => u.barkod === barkod)));
+  const ekle = (fiyat: number, kampanya: string | null, aralik: Aralik) => {
+    if (!sonuc || fiyat < sonuc.fiyat) sonuc = { fiyat, tam: kayit?.tam ?? false, kampanya };
+    for (const k of kuponlar) {
+      if (!cakisir(k, aralik)) continue;
+      const indirimli = Math.round(indirimUygula(fiyat, [k.katman!]).musteri * 100) / 100;
+      if (indirimli < sonuc.fiyat) sonuc = { fiyat: indirimli, tam: sonuc.tam, kampanya: [kampanya, k.ad].filter(Boolean).join(" + ") };
+    }
+  };
+  if (kayit) ekle(kayit.fiyat, null, pencere);
+  for (const p of gecerli) {
+    if (p.tur === "kupon") continue;
+    // Kupon, kampanyanın on günlük pencereye düşen günleriyle çakışmalıdır.
+    const aralik = { baslangic: p.baslangic > pencere.baslangic ? p.baslangic : pencere.baslangic, bitis: p.bitis < pencere.bitis ? p.bitis : pencere.bitis };
+    for (const u of p.urunler) if (u.barkod === barkod) ekle(u.musteri, p.ad, aralik);
   }
   return sonuc;
 }

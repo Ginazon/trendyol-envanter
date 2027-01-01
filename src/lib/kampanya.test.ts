@@ -54,7 +54,22 @@ test("katılınan kampanyanın fiyatı sonraki 10 gün referans olur", () => {
   assert.equal(bak({}, "A", temizTarih("2027-01-10")), 1000);
   assert.equal(bak({}, "B", "2027-01-20"), 1000);
   assert.equal(bak({ karar: "bekliyor" }, "A", "2027-01-20"), 1000);
-  assert.equal(bak({ tur: "kupon" }, "A", "2027-01-20"), 1000);
+});
+
+test("açılan kupon sonraki 10 gün referansı düşürür, kampanyayla çakışıyorsa ondan da düşer", () => {
+  const gecmis = [{ fiyat: 1000, zaman: "2026-12-01T12:00:00+03:00" }];
+  const kupon = (p: Partial<Promosyon> = {}) => kampanya({ tur: "kupon", ad: "Kupon", katman: tl(50), urunler: [], ...p });
+  const bak = (liste: Promosyon[], gun = "2027-01-20", barkod = "A") => yasalReferans(gecmis, liste, barkod, gun);
+  assert.deepEqual(bak([kupon()]), { fiyat: 950, tam: true, kampanya: "Kupon" });
+  assert.equal(bak([kupon()], temizTarih(kupon().bitis))?.fiyat, 1000);
+  assert.equal(bak([kupon({ karar: "bekliyor" })])?.fiyat, 1000);
+  const ozel = kupon({ urunler: [{ barkod: "A", fiyat: 1000, musteri: 950 }] });
+  assert.deepEqual([bak([ozel])?.fiyat, bak([ozel], "2027-01-20", "B")?.fiyat], [950, 1000]);
+  // Birden çok kuponda en çok indireni; kampanya 900 + 50 kupon = 850.
+  assert.equal(bak([kupon(), kupon({ katman: yuzde(8) })])?.fiyat, 920);
+  assert.equal(bak([kampanya({}), kupon()])?.fiyat, 850);
+  // Kampanya bittikten sonra açılan kupon normal fiyattan düşer; kampanya fiyatı en düşük kalır.
+  assert.equal(bak([kampanya({}), kupon({ baslangic: "2027-01-12", bitis: "2027-01-15" })])?.fiyat, 900);
 });
 
 test("en kötü durumda aynı türden en pahalısı, farklı türlerin hepsi alınır", () => {
