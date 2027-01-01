@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { karHesapla, varsayilanAyar } from "./fiyat.ts";
-import { bitisCoz, bittiMi, enKotuKatmanlar, indirimUygula, kampanyaAdiOku, type Promosyon, referansFiyat, teklifHesapla, temizTarih, yasalReferans } from "./kampanya.ts";
+import { bitisCoz, bittiMi, enKotuKatmanlar, indirimDurumu, indirimUygula, kampanyaAdiOku, type Promosyon, referansFiyat, teklifHesapla, temizTarih, yasalReferans } from "./kampanya.ts";
 
 const ayar = { ...varsayilanAyar, hizmet: 12, hedef: 60, asgari: 30 };
 const gider = { maliyet: 400, kargo: 100, komisyon: 20 };
@@ -91,4 +91,19 @@ test("kampanya bitiş saatinde biter, saat yoksa gün sonunda", () => {
   const p = (bitisSaati?: string) => ({ bitis: "2027-01-01", ayrinti: { bitisSaati } });
   assert.deepEqual(["2027-01-01T17:59", "2027-01-01T18:00", "2027-01-02T00:00"].map((s) => bittiMi(p("18:00"), s)), [false, true, true]);
   assert.deepEqual(["2027-01-01T23:59", "2027-01-02T00:00"].map((s) => bittiMi(p(), s)), [false, true]);
+});
+
+test("ürünün etiketleri yalnızca katılınan ve bitmemiş indirimlerden gelir", () => {
+  const bak = (liste: Promosyon[], simdi: string, barkodlar = ["A", "B"]) => indirimDurumu(barkodlar, liste, simdi);
+  const suren = bak([kampanya({})], "2027-01-05T10:00");
+  assert.deepEqual([suren.etiketler.map((e) => [e.ad, e.barkod, e.basladi]), suren.dinlenme], [[["Sepet", 1, true]], null]);
+  assert.deepEqual(bak([kampanya({ karar: "bekliyor" })], "2027-01-05T10:00"), { etiketler: [], dinlenme: null });
+  assert.deepEqual(bak([kampanya({})], "2027-01-05T10:00", ["B"]), { etiketler: [], dinlenme: null });
+  assert.equal(bak([kampanya({})], "2026-12-30T10:00").etiketler[0].basladi, false);
+  // Bitince yasal hesabın temiz gününe kadar dinlenir.
+  assert.deepEqual(bak([kampanya({})], "2027-01-11T00:00"), { etiketler: [], dinlenme: temizTarih("2027-01-10") });
+  assert.equal(bak([kampanya({})], `${temizTarih("2027-01-10")}T00:00`).dinlenme, null);
+  const kupon = kampanya({ id: "2", tur: "kupon", ad: "Kupon", urunler: [] });
+  assert.equal(bak([kupon], "2027-01-05T10:00").etiketler[0].barkod, 2);
+  assert.deepEqual(bak([{ ...kupon, ayrinti: { kapsam: "Belirli Ürünler" } }], "2027-01-05T10:00").etiketler, []);
 });

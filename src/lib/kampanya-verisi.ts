@@ -7,6 +7,9 @@ export type Varyant = { barkod: string; fiyat: number | null; komisyon: number |
 /** varyantlar ölçü numarasına göredir. */
 export type Urun = { model: string; ad: string; varyantlar: Record<string, Varyant> };
 
+/** Türkiye saatiyle şu an: "2027-01-01T14:30". */
+export const simdiAl = () => new Date().toLocaleString("sv-SE", { timeZone: "Europe/Istanbul" }).replace(" ", "T").slice(0, 16);
+
 type Istemci = Awaited<ReturnType<typeof sunucuIstemcisi>>;
 type Satir = { model_kodu: string; ad: string; varyantlar: { barkod: string; olcu_id: string | null; istisna_fiyat: number | null; trendyol_komisyon: number | null }[] };
 
@@ -40,7 +43,7 @@ export async function kampanyaVerisi(supabase: Istemci) {
     urunler,
     promosyonlar: (promosyonlar.data ?? []) as Promosyon[],
     eksik: [...(gecmisVar ? [] : ["fiyat geçmişi (0005)"]), ...(promosyonlar.error ? ["kampanya kayıtları (0006)"] : [])],
-    simdi: new Date().toLocaleString("sv-SE", { timeZone: "Europe/Istanbul" }).replace(" ", "T").slice(0, 16),
+    simdi: simdiAl(),
     bugun: new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }),
   };
 }

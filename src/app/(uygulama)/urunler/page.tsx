@@ -13,7 +13,7 @@ const durumlar: Record<string, string> = {
 };
 
 export default async function Urunler({ searchParams }: PageProps<"/urunler">) {
-  const { durum } = await searchParams;
+  const { durum, model } = await searchParams;
   const secili = typeof durum === "string" && durum in durumlar ? durum : null;
   const { supabase } = await oturumZorunlu();
   let sorgu = supabase
@@ -21,6 +21,7 @@ export default async function Urunler({ searchParams }: PageProps<"/urunler">) {
     .select("id, olusturma, model_kodu, ad, durum, gorseller, seriler(ad), varyantlar(id, barkod, boyut, istisna_fiyat, trendyol_fiyat, trendyol_stok, olculer(fiyat))")
     .order("durum", { ascending: false }).order("model_kodu");
   if (secili) sorgu = sorgu.in("durum", secili === "yayinda" ? ["yayinda", "yeniden_listelenecek"] : [secili === "onay" ? "taslak" : secili]);
+  if (typeof model === "string") sorgu = sorgu.eq("model_kodu", model);
   const [{ data: tasarimlar, error }, indirildi] = await Promise.all([sorgu, indirilmeleriAl(supabase)]);
   // Yükleme dosyası indirilen taslak Trendyol'un onayını bekler; İçe aktar onu yayında yapar.
   const data = tasarimlar?.map((t) => ({ ...t, durum: t.durum === "taslak" && indirildi?.(t) ? "onay" : t.durum })).filter((t) => (secili !== "taslak" && secili !== "onay") || t.durum === secili);
@@ -40,7 +41,7 @@ export default async function Urunler({ searchParams }: PageProps<"/urunler">) {
         {data?.map((t) => {
           const seri = t.seriler as unknown as { ad: string } | null;
           return (
-            <details key={t.id} className="px-4 py-3">
+            <details key={t.id} open={typeof model === "string"} className="px-4 py-3">
               <summary className="cursor-pointer text-sm">
                 <span className="font-medium">{t.model_kodu}</span> · {t.ad}
                 <span className="text-stone-500"> · {seri ? `${seri.ad} · ` : ""}{t.varyantlar.length} varyant · {t.gorseller.filter(Boolean).length} görsel linki · {durumlar[t.durum] ?? "Yayında"}</span>

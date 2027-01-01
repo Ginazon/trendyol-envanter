@@ -104,6 +104,25 @@ export function yasalReferans(gecmis: FiyatKaydi[], promosyonlar: Promosyon[], b
   return sonuc;
 }
 
+export type Etiket = { id: string; tur: Promosyon["tur"]; ad: string; bitis: string; bitisSaati: string | null; baslangic: string; basladi: boolean; /** Ürünün kaç barkodu kapsanıyor. */ barkod: number };
+/** Rapordan gelen "Belirli Ürünler" kuponunun hangi ürünlerde olduğu bilinmez. */
+export const kapsamBelirsiz = (p: Pick<Promosyon, "tur" | "urunler" | "ayrinti">) => p.tur === "kupon" && !p.urunler.length && /belirli|seçili/i.test(p.ayrinti.kapsam ?? "");
+
+/**
+ * Tasarımın süren ve başlayacak indirimleri ile son indirimden sonra dinlenmesinin bittiği gün (K-72).
+ * Dinlenme yalnızca süren indirim yokken verilir; yasal hesapla aynı kayıtlara bakar.
+ */
+export function indirimDurumu(barkodlar: string[], promosyonlar: Promosyon[], simdi: string): { etiketler: Etiket[]; dinlenme: string | null } {
+  const bugun = simdi.slice(0, 10);
+  const say = (p: Promosyon) => (p.tur === "kupon" && !p.urunler.length ? barkodlar.length : p.urunler.filter((u) => barkodlar.includes(u.barkod)).length);
+  const ilgili = promosyonlar.flatMap((p) => (p.karar === "katildi" && say(p) ? [p] : []));
+  const etiketler = ilgili.filter((p) => !bittiMi(p, simdi) && !kapsamBelirsiz(p)).map((p) => ({
+    id: p.id, tur: p.tur, ad: p.ad, bitis: p.bitis, bitisSaati: p.ayrinti.bitisSaati ?? null, baslangic: p.baslangic, basladi: p.baslangic <= bugun, barkod: say(p),
+  }));
+  const temiz = ilgili.filter((p) => p.baslangic <= bugun).map((p) => temizTarih(p.bitis)).filter((t) => t > bugun).toSorted().at(-1) ?? null;
+  return { etiketler, dinlenme: etiketler.some((e) => e.basladi) ? null : temiz };
+}
+
 type Binen = Pick<Promosyon, "tur" | "ad" | "katman">;
 /** Aynı türden tek indirim, farklı türler birlikte uygulanır: sepet kampanyası, Plus kampanyası, kupon. En pahalı bileşim döner. */
 export function enKotuKatmanlar(fiyat: number, binenler: Binen[]): Katman[] {
