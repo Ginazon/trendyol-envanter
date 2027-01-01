@@ -2,6 +2,7 @@ import Link from "next/link";
 import { satisFiyati } from "@/lib/fiyat";
 import { bittiMi, indirimDurumu, kapsamBelirsiz, type Promosyon, temizTarih } from "@/lib/kampanya";
 import { PROMOSYON_ALANLARI, simdiAl } from "@/lib/kampanya-verisi";
+import { kuponAdi } from "@/lib/kupon";
 import { oturumZorunlu } from "@/lib/oturum";
 import { zaman } from "@/lib/sayi";
 import { indirilmeleriAl } from "@/lib/trendyol/sablon";
@@ -34,7 +35,7 @@ export default async function Ozet() {
   const hata = [tasarimlar, beklemede, olculer, promosyon, aktarma, fiyatDosyasi, gorev, gecmis].some((s) => s.error) || !indirildi;
   const simdi = simdiAl();
   const bugun = simdi.slice(0, 10);
-  const promosyonlar = (promosyon.data ?? []) as Promosyon[];
+  const promosyonlar = ((promosyon.data ?? []) as Promosyon[]).map((p) => ({ ...p, ad: kuponAdi(p.ad) }));
 
   const kartlar = ((tasarimlar.data ?? []) as unknown as Satir[]).map((t): Kart => {
     const durum = t.durum !== "taslak" ? "yayinda" : indirildi?.(t) ? "onay" : "taslak";

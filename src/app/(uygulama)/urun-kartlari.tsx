@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { Etiket } from "@/lib/kampanya";
+import { type Etiket, SURESIZ } from "@/lib/kampanya";
 import { para } from "@/lib/sayi";
 import { OnayDugmesi } from "./urunler/onay";
-import { tarihYaz } from "./kampanya/ortak";
+import { bitisYaz, tarihYaz } from "./kampanya/ortak";
 
 export type Kart = {
   model: string; ad: string; gorsel: string | null; link: string | null; durum: "yayinda" | "onay" | "taslak";
@@ -64,7 +64,7 @@ export function UrunKartlari({ kartlar }: { kartlar: Kart[] }) {
                   <span key={e.id} className={`${sticker} ${!e.basladi ? "border border-dashed border-stone-400 text-stone-700" : e.tur === "kupon" ? "bg-violet-100 text-violet-900" : "bg-orange-100 text-orange-900"}`}>
                     {e.tur === "teklif" ? "Fiyat teklifi" : e.ad}
                     <span className="block font-normal">
-                      {e.basladi ? `${tarihYaz(e.bitis)}${e.bitisSaati ? ` ${e.bitisSaati}` : ""} bitiyor` : `${tarihYaz(e.baslangic)} başlıyor`}{e.barkod < k.olcu && `, ${e.barkod} ölçüde`}
+                      {e.basladi ? e.bitis >= SURESIZ ? "süresiz" : `${bitisYaz(e.bitis, e.bitisSaati)} bitiyor` : `${tarihYaz(e.baslangic)} başlıyor`}{e.barkod < k.olcu && `, ${e.barkod} ölçüde`}
                     </span>
                   </span>
                 ))}

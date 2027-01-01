@@ -10,7 +10,7 @@ export default async function KuponSayfasi() {
   if (!veri.olculer.length) return <p className="text-sm">Henüz ölçü yok; Yedek sayfasından başlangıç verisini yükleyin.</p>;
   return (
     <>
-      <Baslik secili="/kampanya/kupon" eksik={veri.eksik}>Kuponu Trendyol&apos;da açmadan önce burada deneyin: her ölçüde kalan kârı ve kuponun toplam yükünü gösterir. Kuponu Trendyol&apos;da siz açarsınız.</Baslik>
+      <Baslik secili="/kampanya/kupon" eksik={veri.eksik}>Kuponu Trendyol&apos;da açmadan önce burada deneyin: her ölçüde kalan kârı ve kuponun toplam yükünü gösterir. Adımlar Trendyol&apos;daki kupon ekranıyla aynıdır; kuponu orada siz açarsınız.</Baslik>
       <Kupon ayar={veri.ayar} olculer={veri.olculer} urunler={veri.urunler} promosyonlar={veri.promosyonlar} bugun={veri.bugun} />
     </>
   );

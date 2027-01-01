@@ -6,7 +6,7 @@ import type { KuponKarari, KuponYorumu } from "@/lib/gemini/kupon-yorumu";
 import { gonder } from "@/lib/indir";
 import { EN_AZ_KULLANIM, indirimPayi, kuponToplamlari } from "@/lib/kupon";
 import { para, zaman } from "@/lib/sayi";
-import { acikDugme, katmanMetni, tarihYaz, yuzde } from "../ortak";
+import { acikDugme, katmanMetni, donemYaz, yuzde } from "../ortak";
 import type { kuponSatirlari } from "./satirlar";
 
 const renkler: Record<KuponKarari, string> = { tekrarla: "bg-green-50 text-green-800", değiştir: "bg-amber-50 text-amber-800", bırak: "bg-red-50 text-red-700", "veri yetersiz": "bg-stone-100 text-stone-600" };
@@ -52,7 +52,7 @@ export function Rapor({ satirlar }: { satirlar: ReturnType<typeof kuponSatirlari
           <p className="font-medium">Kupon {no} · {p.ad}: {p.katman && katmanMetni(p.katman)}</p>
           {y && <span className={`rounded px-2 py-0.5 ${renkler[y.karar]}`}>{y.karar}</span>}
         </div>
-        <p className="text-stone-600">{[`${tarihYaz(p.baslangic)} – ${tarihYaz(p.bitis)}`, p.ayrinti.kapsam, r.durum].filter(Boolean).join(" · ")}</p>
+        <p className="text-stone-600">{[donemYaz(p), p.ayrinti.kapsam, r.durum].filter(Boolean).join(" · ")}</p>
         <p>
           {[
             `${r.kullanilan}${r.limit ? ` / ${r.limit}` : ""} kullanım`, r.toplanan !== null && `${r.toplanan} toplandı`, r.takipci !== null && `${r.takipci} takipçi`, r.yorum !== null && `${r.yorum} yorum`,

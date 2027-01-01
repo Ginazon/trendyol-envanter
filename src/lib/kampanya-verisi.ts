@@ -1,6 +1,7 @@
 import "server-only";
 import { fiyatVerisi } from "./fiyat-verisi";
 import type { FiyatKaydi, Promosyon } from "./kampanya";
+import { kuponAdi } from "./kupon";
 import type { sunucuIstemcisi } from "./supabase/sunucu";
 
 export type Varyant = { barkod: string; fiyat: number | null; komisyon: number | null; gecmis: FiyatKaydi[] };
@@ -41,7 +42,7 @@ export async function kampanyaVerisi(supabase: Istemci) {
   return {
     ...veri,
     urunler,
-    promosyonlar: (promosyonlar.data ?? []) as Promosyon[],
+    promosyonlar: ((promosyonlar.data ?? []) as Promosyon[]).map((p) => ({ ...p, ad: kuponAdi(p.ad) })),
     eksik: [...(gecmisVar ? [] : ["fiyat geçmişi (0005)"]), ...(promosyonlar.error ? ["kampanya kayıtları (0006)"] : [])],
     simdi: simdiAl(),
     bugun: new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }),

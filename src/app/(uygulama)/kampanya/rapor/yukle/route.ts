@@ -1,4 +1,4 @@
-import { KUPON_TURLERI } from "@/lib/kupon";
+import { ayniKupon, KUPON_TURLERI } from "@/lib/kupon";
 import type { Promosyon } from "@/lib/kampanya";
 import { oturumZorunlu } from "@/lib/oturum";
 import { DosyaHatasi } from "@/lib/trendyol/ice-aktar";
@@ -29,21 +29,22 @@ export async function POST(request: Request) {
   const raporZamani = new Date().toISOString();
   const satirlar = raporlar.flatMap((r) => r.satirlar);
   const kullanilan = new Set<string>();
-  const [yeni, eslesen] = [[] as object[], [] as { id: string; ayrinti: Promosyon["ayrinti"] }[]];
+  const [yeni, eslesen] = [[] as object[], [] as { id: string; bitis: string; ayrinti: Promosyon["ayrinti"] }[]];
   raporAnahtarlari(satirlar).forEach((raporAnahtari, i) => {
     const s = satirlar[i];
     const ad = KUPON_TURLERI[s.tur];
     const bos = kayitlar.filter((k) => !kullanilan.has(k.id));
     const kayit = bos.find((k) => k.ayrinti.raporAnahtari === raporAnahtari)
-      ?? bos.find((k) => !k.ayrinti.raporAnahtari && k.ad === ad && k.baslangic === s.baslangic && k.bitis === s.bitis && k.katman?.tur === s.katman.tur && k.katman.deger === s.katman.deger && k.katman.altLimit === s.katman.altLimit);
+      ?? bos.find((k) => !k.ayrinti.raporAnahtari && ayniKupon(k, s));
     const sonuc = { raporAnahtari, raporZamani, rapor: s.rapor };
     if (kayit) {
       kullanilan.add(kayit.id);
-      eslesen.push({ id: kayit.id, ayrinti: { ...kayit.ayrinti, ...sonuc } });
+      // Yorum kuponunun bitişi panelde tahmindir; gerçeği rapordan gelir.
+      eslesen.push({ id: kayit.id, bitis: s.tur === "yorum" ? s.bitis : kayit.bitis, ayrinti: { ...kayit.ayrinti, ...sonuc } });
     } else yeni.push({ tur: "kupon", ad, karar: "katildi", baslangic: s.baslangic, bitis: s.bitis, katman: s.katman, ayrinti: { kapsam: s.kapsam, adet: s.adet, ...sonuc } });
   });
   const yazilan = await Promise.all([
-    ...eslesen.map((e) => supabase.from("promosyonlar").update({ karar: "katildi", ayrinti: e.ayrinti }).eq("id", e.id)),
+    ...eslesen.map((e) => supabase.from("promosyonlar").update({ karar: "katildi", bitis: e.bitis, ayrinti: e.ayrinti }).eq("id", e.id)),
     ...(yeni.length ? [supabase.from("promosyonlar").insert(yeni)] : []),
   ]);
   if (yazilan.some((y) => y.error)) return hata("Sonuçlar kaydedilemedi, tekrar deneyin.", 500);

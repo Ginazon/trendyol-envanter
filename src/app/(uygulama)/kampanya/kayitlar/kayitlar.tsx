@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { bittiMi, type Karar, type Promosyon, temizTarih } from "@/lib/kampanya";
+import { bittiMi, type Karar, type Promosyon, SURESIZ, temizTarih } from "@/lib/kampanya";
 import { para } from "@/lib/sayi";
 import type { Sonuc } from "../../form";
 import { type Bitis, BitisAlani } from "../bitis-alani";
 import { bitisDegistir, kararVer, promosyonSil } from "../islemler";
-import { acikDugme, katmanMetni, tarihYaz } from "../ortak";
+import { acikDugme, donemYaz, katmanMetni, tarihYaz } from "../ortak";
 
 const turler = { kampanya: "Kampanya", kupon: "Kupon", teklif: "Teklif" };
 const kuponKararlari: [Karar, string][] = [["bekliyor", "Henüz açmadım"], ["katildi", "Açtım"], ["katilmadi", "Vazgeçtim"]];
@@ -18,7 +18,7 @@ function BitisDuzelt({ p, bekliyor, kaydet }: { p: Promosyon; bekliyor: boolean;
     <details className="my-1">
       <summary className="cursor-pointer text-stone-600">Bitişi düzelt</summary>
       <div className="mt-2 max-w-sm space-y-2">
-        <BitisAlani ilk={{ bitis: p.bitis, bitisSaati: p.ayrinti.bitisSaati ?? null }} enAz={p.baslangic} degisti={setYeni} />
+        <BitisAlani ilk={{ bitis: p.bitis >= SURESIZ ? "" : p.bitis, bitisSaati: p.ayrinti.bitisSaati ?? null }} enAz={p.baslangic} degisti={setYeni} />
         <button type="button" disabled={bekliyor || !yeni?.bitis} onClick={() => yeni && kaydet(yeni)} className={acikDugme}>Bitişi kaydet</button>
       </div>
     </details>
@@ -38,12 +38,12 @@ export function Kayitlar({ promosyonlar, simdi }: { promosyonlar: Promosyon[]; s
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-medium">{p.ad}</p>
-          <p className="text-stone-600">{turler[p.tur]} · {tarihYaz(p.baslangic)} – {tarihYaz(p.bitis)}{p.ayrinti.bitisSaati && ` ${p.ayrinti.bitisSaati}`} · {donem(p)}{p.trendyol_id && ` · No ${p.trendyol_id}`}</p>
+          <p className="text-stone-600">{turler[p.tur]} · {donemYaz(p)} · {donem(p)}{p.trendyol_id && ` · No ${p.trendyol_id}`}</p>
           <p className="text-stone-600">
             {[p.katman && katmanMetni(p.katman), p.ayrinti.kapsam ?? `${p.urunler.length} ürün`, p.ayrinti.adet && `${p.ayrinti.adet} adet`, p.ayrinti.plus && "Plus'a özel"].filter(Boolean).join(" · ")}
           </p>
           <BitisDuzelt key={`${p.bitis}${p.ayrinti.bitisSaati}`} p={p} bekliyor={bekliyor} kaydet={(b) => yap(() => bitisDegistir(p.id, b.bitis, b.bitisSaati))} />
-          {p.karar === "katildi" && <p className="text-stone-500">Bu ürünlerin normal fiyatı {tarihYaz(temizTarih(p.bitis))} gününden itibaren yeniden önceki fiyat sayılabilir.</p>}
+          {p.karar === "katildi" && <p className="text-stone-500">{p.bitis >= SURESIZ ? "Kupon sürdükçe bu ürünlerin normal fiyatı önceki fiyat sayılamaz. Trendyol'da iptal ederseniz bitişi düzeltin." : `Bu ürünlerin normal fiyatı ${tarihYaz(temizTarih(p.bitis))} gününden itibaren yeniden önceki fiyat sayılabilir.`}</p>}
         </div>
         <div className="flex items-center gap-2">
           <select aria-label={`${p.ad} kararı`} value={p.karar} disabled={bekliyor} onChange={(e) => yap(() => kararVer(p.id, e.target.value as Karar))} className="rounded border border-stone-300 bg-white px-2 py-1.5">

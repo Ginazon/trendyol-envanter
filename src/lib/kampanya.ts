@@ -9,7 +9,7 @@ export type PromosyonUrunu = { barkod: string; fiyat: number; musteri: number };
 /** Kuponda boş ürün listesi "bütün ürünler" demektir. */
 export type Promosyon = {
   id: string; tur: "kampanya" | "kupon" | "teklif"; ad: string; trendyol_id: string | null; karar: Karar; baslangic: string; bitis: string;
-  katman: Katman | null; ayrinti: { /** Son gün gün sonundan önce bitiyorsa saati ("18:00"). */ bitisSaati?: string | null; adet?: number | null; plus?: boolean; kapsam?: string; komisyon?: number; raporAnahtari?: string; raporZamani?: string; rapor?: KuponRaporu }; urunler: PromosyonUrunu[];
+  katman: Katman | null; ayrinti: { /** Son gün gün sonundan önce bitiyorsa saati ("18:00"). */ bitisSaati?: string | null; /** Takipçi kuponu süresi dolunca yeniden açılır; bitis o zaman tekrarın bitişidir. */ tekrar?: { ilkBitis: string } | null; adet?: number | null; plus?: boolean; kapsam?: string; komisyon?: number; raporAnahtari?: string; raporZamani?: string; rapor?: KuponRaporu }; urunler: PromosyonUrunu[];
 };
 
 const GUN = 86_400_000;
@@ -63,6 +63,10 @@ export function giderBul(o: OlcuVerisi, komisyon: number, ayar: FiyatAyari): Gid
   const kargo = o.istisna.kargo ?? o.tarife[ayar.firma];
   return o.maliyet === null || kargo === null ? null : { maliyet: o.maliyet, kargo, komisyon };
 }
+
+export const gunEkle = (tarih: string, n: number) => new Date(Date.parse(`${tarih}T00:00:00Z`) + n * GUN).toISOString().slice(0, 10);
+/** Süresiz tekrarlanan kuponun bitişi. */
+export const SURESIZ = "2099-12-31";
 
 export const saatMi = (s: unknown): s is string => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 

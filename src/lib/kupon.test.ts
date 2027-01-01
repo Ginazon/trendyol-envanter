@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { karHesapla, varsayilanAyar } from "./fiyat.ts";
 import { indirimUygula } from "./kampanya.ts";
-import { indirimPayi, type KuponRaporu, kuponSonucu, kuponToplamlari } from "./kupon.ts";
+import { ayniKupon, indirimPayi, kuponAdi, type KuponRaporu, kuponSonucu, kuponSorunu, kuponToplamlari } from "./kupon.ts";
 
 const gider = { maliyet: 400, kargo: 100, komisyon: 20 };
 const olculer = [{ ad: "40 × 60", fiyat: 1000, gider }, { ad: "80 × 120", fiyat: 2500, gider: { ...gider, maliyet: 900 } }];
@@ -34,4 +34,24 @@ test("kuponlar türüne göre toplanır", () => {
   assert.deepEqual([a.ad, b.ad, b.kupon, b.harcanan, b.takipci, b.kullanilan], ["Ürün", "Takip", 2, 0.3, 10, 20]);
   assert.equal(indirimPayi({ harcanan: 25, ciro: 1000 }), 2.5);
   assert.equal(indirimPayi({ harcanan: 0, ciro: 0 }), null);
+});
+
+test("Trendyol'un kupon sınırları denetlenir", () => {
+  const tl = (deger: number, altLimit = 0) => ({ tur: "tl" as const, deger, altLimit });
+  const yuzde = (deger: number) => ({ tur: "yuzde" as const, deger, altLimit: 0 });
+  assert.equal(kuponSorunu("urun", tl(100, 900), 10), null);
+  assert.equal(kuponSorunu("yorum", tl(25), null), null);
+  assert.equal(kuponSorunu("takip", yuzde(80), 5000), null);
+  for (const [tur, katman, adet] of [["urun", tl(0), 10], ["urun", tl(900, 900), 10], ["urun", tl(50, 500), 9], ["hedef", tl(50, 500), 5001], ["takip", tl(50, 500), null], ["takip", yuzde(81), 10], ["hedef", yuzde(10), 10]] as const)
+    assert.ok(kuponSorunu(tur, katman, adet), `${tur} ${katman.deger} ${adet}`);
+});
+
+test("rapordaki kupon panelde kaydedilenle eşleşir", () => {
+  const katman = { tur: "tl" as const, deger: 50, altLimit: 500, trendyolPayi: 0 };
+  const k = { ad: "Üründen Kazan", baslangic: "2027-01-01", bitis: "2027-01-30", katman, ayrinti: {} };
+  const s = { tur: "urun" as const, baslangic: "2027-01-01", bitis: "2027-01-30", katman };
+  assert.ok(ayniKupon(k, s) && ayniKupon({ ...k, ad: "Ürüne özel kupon" }, s) && ayniKupon({ ...k, bitis: "2027-01-29" }, s));
+  assert.ok(!ayniKupon({ ...k, bitis: "2027-01-28" }, s) && !ayniKupon(k, { ...s, tur: "takip" }) && !ayniKupon(k, { ...s, katman: { ...katman, altLimit: 400 } }));
+  assert.ok(ayniKupon({ ...k, ad: "Takipçi Kazan", bitis: "2099-12-31", ayrinti: { tekrar: { ilkBitis: "2027-01-30" } } }, { ...s, tur: "takip" }));
+  assert.ok(ayniKupon({ ...k, ad: kuponAdi("Yorum yap kazan kuponu") }, { ...s, tur: "yorum", bitis: "2027-01-20", katman: { ...katman, altLimit: 0 } }));
 });

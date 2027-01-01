@@ -1,7 +1,45 @@
+import { gunEkle, type Katman, type Promosyon } from "./kampanya.ts";
 import { type FiyatAyari, type Gider, karHesapla } from "./fiyat.ts";
 
-export const KUPON_TURLERI = { urun: "Ürüne özel kupon", takip: "Mağaza takip kuponu", hedef: "Hedef kitle kuponu", yorum: "Yorum yap kazan kuponu" } as const;
+export const KUPON_TURLERI = { urun: "Üründen Kazan", takip: "Takipçi Kazan", yorum: "Yorum Yap Kazan", hedef: "Hedef Kitle" } as const;
 export type KuponTuru = keyof typeof KUPON_TURLERI;
+
+/** K-74 öncesinde kaydedilen kuponların adları. */
+const ESKI_ADLAR: Record<string, string> = { "Ürüne özel kupon": KUPON_TURLERI.urun, "Mağaza takip kuponu": KUPON_TURLERI.takip, "Hedef kitle kuponu": KUPON_TURLERI.hedef, "Yorum yap kazan kuponu": KUPON_TURLERI.yorum };
+export const kuponAdi = (ad: string) => ESKI_ADLAR[ad] ?? ad;
+
+export type KuponKapsami = "tum" | "kategori" | "secili";
+export type KuponKurali = { aciklama: string; kapsamlar: KuponKapsami[]; saat: boolean; yuzde: boolean; /** Alt limit ve adet sorulur. */ sinirli: boolean; /** Bitiş için önerilen gün. */ gun: number; iptal: string };
+const KAZANAN = "İstediğiniz zaman iptal edebilirsiniz; kuponu kazanmış müşteri yine kullanabilir.";
+/** Trendyol'un kupon ekranlarındaki kurallar (K-74). */
+export const KUPON_KURALLARI: Record<KuponTuru, KuponKurali> = {
+  urun: { aciklama: "Ürün sayfasını ziyaret eden müşteri kupon kazanır.", kapsamlar: ["tum", "kategori", "secili"], saat: true, yuzde: true, sinirli: true, gun: 29, iptal: KAZANAN },
+  takip: { aciklama: "Mağazanızı takip eden müşteri kupon kazanır.", kapsamlar: ["tum"], saat: false, yuzde: true, sinirli: true, gun: 29, iptal: KAZANAN },
+  yorum: { aciklama: "Ürününüze yorum yapan müşteri, yorumu onaylanınca kupon kazanır.", kapsamlar: ["tum", "secili"], saat: false, yuzde: false, sinirli: false, gun: 24, iptal: "İlk 12 saatten sonra iptal edilemez." },
+  hedef: { aciklama: "Seçtiğiniz müşteri kitlesine kupon tanımlanır.", kapsamlar: ["tum", "kategori"], saat: false, yuzde: false, sinirli: true, gun: 6, iptal: "Başladıktan sonraki ilk 12 saatin ardından iptal edilemez." },
+};
+export const HEDEF_KITLELER = ["Daha Önce Mağazamdan Sipariş Verenler", "Mağaza Takipçilerim", "Ürünlerimi Sepetine Ekleyenler", "Ürünlerimi Favorileyenler", "Ürünümü Ziyaret Edenler", "İptal/İade Yaşayanlar", "Ortak'ın Belirlediği Akıllı Kitle"];
+export const YORUM_GUNLERI = [7, 14, 30];
+
+/** Trendyol'un kabul etmeyeceği bütçe; sorun yoksa null. */
+export function kuponSorunu(tur: KuponTuru, katman: Pick<Katman, "tur" | "deger" | "altLimit">, adet: number | null): string | null {
+  const kural = KUPON_KURALLARI[tur];
+  if (!(katman.deger > 0)) return "İndirimi yazın.";
+  if (katman.tur === "yuzde" && !kural.yuzde) return "Bu kuponda yüzde indirim yok.";
+  if (katman.tur === "yuzde" && katman.deger > 80) return "Yüzde indirim en fazla 80 olabilir.";
+  if (!kural.sinirli) return null;
+  if (katman.tur === "tl" && katman.altLimit > 0 && katman.deger >= katman.altLimit) return "Kupon tutarı alt limitten küçük olmalı.";
+  return adet !== null && Number.isInteger(adet) && adet >= 10 && adet <= 5000 ? null : "Kupon adedi 10 ile 5.000 arasında olmalı.";
+}
+
+/** Rapordaki kupon, panelde kaydedilen bu kupon mu? Yorum kuponunun bitişi panelde tahmindir. */
+export function ayniKupon(k: Pick<Promosyon, "ad" | "baslangic" | "bitis" | "katman" | "ayrinti">, s: { tur: KuponTuru; baslangic: string; bitis: string; katman: Katman }): boolean {
+  if (kuponAdi(k.ad) !== KUPON_TURLERI[s.tur] || k.baslangic !== s.baslangic || k.katman?.tur !== s.katman.tur || k.katman.deger !== s.katman.deger) return false;
+  if (s.tur === "yorum") return true;
+  const bitis = k.ayrinti.tekrar?.ilkBitis ?? k.bitis;
+  // Gece yarısı biten kupon panelde bir önceki günle durur (K-70).
+  return k.katman.altLimit === s.katman.altLimit && (bitis === s.bitis || (s.tur === "urun" && gunEkle(bitis, 1) === s.bitis));
+}
 
 /** Trendyol raporundaki sonuçlar. Türüne göre bulunmayan alan null'dır. */
 export type KuponRaporu = {

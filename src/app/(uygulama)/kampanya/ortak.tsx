@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Katman } from "@/lib/kampanya";
+import { type Katman, type Promosyon, SURESIZ } from "@/lib/kampanya";
 import { para, sayiOku } from "@/lib/sayi";
 
 export const alan = "mt-1 block w-full rounded border border-stone-300 bg-white px-2 py-2 text-stone-900";
@@ -7,6 +7,9 @@ export const koyuDugme = "rounded-md bg-stone-900 px-3 py-2 font-medium text-whi
 export const acikDugme = "rounded-md border border-stone-300 bg-white px-3 py-1.5 hover:bg-stone-100 disabled:opacity-50";
 export const yuzde = (n: number | null) => (n === null ? "—" : `%${n.toLocaleString("tr-TR", { maximumFractionDigits: 1 })}`);
 export const tarihYaz = (t: string) => new Date(`${t}T00:00:00Z`).toLocaleDateString("tr-TR", { timeZone: "UTC" });
+/** Bitiş günü ve varsa saati; süresiz tekrarlanan kuponda "süresiz". */
+export const bitisYaz = (bitis: string, saat?: string | null) => (bitis >= SURESIZ ? "süresiz" : `${tarihYaz(bitis)}${saat ? ` ${saat}` : ""}`);
+export const donemYaz = (p: Promosyon) => `${tarihYaz(p.baslangic)} – ${bitisYaz(p.bitis, p.ayrinti.bitisSaati)}${p.ayrinti.tekrar ? " tekrarlanıyor" : ""}`;
 export const sonuclar = {
   zarar: ["Zarar", "bg-red-100 text-red-800"],
   asgari: ["Asgari kârın altında", "bg-red-50 text-red-700"],
