@@ -99,7 +99,7 @@ export function UrunKartlari({ kartlar }: { kartlar: Kart[] }) {
                     </span>
                   </span>
                 ))}
-                {k.dinlenme && <span className={`${sticker} bg-amber-100 text-amber-900`} title="Bu tarihten önce başlayan yeni kampanyada normal fiyatınız önceki fiyat sayılmaz.">Fiyatı dinleniyor<span className="block font-normal">{k.dinlenme >= SURESIZ ? "kupon sürdükçe yeni kampanyaya sokmayın" : `${tarihYaz(k.dinlenme)} gününe kadar yeni kampanyaya sokmayın`}</span></span>}
+                {k.dinlenme && <span className={`${sticker} bg-amber-100 text-amber-900`} title="Bu tarihten önce başlayan yeni kampanyada normal fiyatınız önceki fiyat sayılmaz.">Fiyatı dinleniyor<span className="block font-normal">{tarihYaz(k.dinlenme)} gününe kadar yeni kampanyaya sokmayın</span></span>}
               </div>
               {k.durum === "onay" && <div className="mt-auto"><OnayDugmesi modeller={[k.model]} /></div>}
               {k.link && <a href={k.link} target="_blank" rel="noreferrer" className="mt-auto underline">Trendyol&apos;da aç</a>}

@@ -43,7 +43,7 @@ export function Kayitlar({ promosyonlar, simdi }: { promosyonlar: Promosyon[]; s
             {[p.katman && katmanMetni(p.katman), p.ayrinti.kapsam ?? `${p.urunler.length} ürün`, p.ayrinti.adet && `${p.ayrinti.adet} adet`, p.ayrinti.plus && "Plus'a özel"].filter(Boolean).join(" · ")}
           </p>
           <BitisDuzelt key={`${p.bitis}${p.ayrinti.bitisSaati}`} p={p} bekliyor={bekliyor} kaydet={(b) => yap(() => bitisDegistir(p.id, b.bitis, b.bitisSaati))} />
-          {p.karar === "katildi" && <p className="text-stone-500">{p.bitis >= SURESIZ ? "Kupon sürdükçe bu ürünlerin normal fiyatı önceki fiyat sayılamaz. Trendyol'da iptal ederseniz bitişi düzeltin." : `Bu ürünlerin normal fiyatı ${tarihYaz(temizTarih(p.bitis))} gününden itibaren yeniden önceki fiyat sayılabilir.`}</p>}
+          {p.karar === "katildi" && <p className="text-stone-500">{p.tur === "kupon" ? `Kupon, son 10 günün en düşük fiyatını etkilemez.${p.bitis >= SURESIZ ? " Trendyol'da iptal ederseniz bitişi düzeltin." : ""}` : `Bu ürünlerin normal fiyatı ${tarihYaz(temizTarih(p.bitis))} gününden itibaren yeniden önceki fiyat sayılabilir.`}</p>}
         </div>
         <div className="flex items-center gap-2">
           <select aria-label={`${p.ad} kararı`} value={p.karar} disabled={bekliyor} onChange={(e) => yap(() => kararVer(p.id, e.target.value as Karar))} className="rounded border border-stone-300 bg-white px-2 py-1.5">

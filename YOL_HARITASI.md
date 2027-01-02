@@ -188,7 +188,7 @@ Satış fiyatı **P** (KDV dahil), KDV %20, komisyon oranı **c**, iade oranı *
 - Etiketin görsel düzeni ve Xprinter'da deneme baskısı (kullanıcı en sona bıraktı).
 - Yıldızlı Gece'nin Trendyol'daki başlığı (31.12.2026'daki güncellemede değişmedi).
 - Köpek serisi (ölçülerinin anlamı netleşince).
-- **Kampanya takvimi (yayındaki tasarım sayısı 10 olunca; "kampanyada" ve "dinleniyor" etiketleri Özet'te var, K-72):** Kampanya bölümünde her tasarımın durumu: hazır, kampanyada (bitişi) veya dinleniyor (hazır olacağı gün). Fiyat geçmişi, fiyat artışı, katılınan kampanya ve açılan kuponlardan hesaplanır (K-56, K-67); katılım Excel'inde dinlenenler işaretli gelir. A/B/C grup önerisi: 5 gün kampanya, 10 gün dinlenme, tasarıma göre. Yalnızca önerir.
+- **Kampanya takvimi (yayındaki tasarım sayısı 10 olunca; "kampanyada" ve "dinleniyor" etiketleri Özet'te var, K-72):** Kampanya bölümünde her tasarımın durumu: hazır, kampanyada (bitişi) veya dinleniyor (hazır olacağı gün). Fiyat geçmişi, fiyat artışı, ve katılınan kampanyalardan hesaplanır; kupon girmez (K-56, K-77); katılım Excel'inde dinlenenler işaretli gelir. A/B/C grup önerisi: 5 gün kampanya, 10 gün dinlenme, tasarıma göre. Yalnızca önerir.
 - Teklif geçmişinden "hangi komisyonda kabul ettim" raporu.
 - Eski MDF ürünlerinin toplu silinmesi (kanvas ürünler mağazayı doldurunca).
 - Görsel Kütüphanesi sayfasındaki bütün linkleri tek tıkla kopyalayan tarayıcı yer imi (bookmarklet); link kopyalama çok zaman alırsa.

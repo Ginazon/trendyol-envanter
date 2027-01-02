@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { type FiyatAyari, gerekenFiyat } from "@/lib/fiyat";
 import type { OlcuVerisi } from "@/lib/fiyat-verisi";
-import { aralikGecerli, giderBul, type Katman, type Promosyon, teklifHesapla, temizTarih, yasalReferans } from "@/lib/kampanya";
+import { aralikGecerli, giderBul, indirimUygula, type Katman, type Promosyon, teklifHesapla, temizTarih, yasalReferans } from "@/lib/kampanya";
 import type { Urun } from "@/lib/kampanya-verisi";
 import { para, sayiOku } from "@/lib/sayi";
 import type { Sonuc } from "../form";
@@ -55,12 +55,14 @@ export function Hesaplayici({ ayar, olculer, urunler, promosyonlar, bugun }: { a
   });
   const enIyi = satirlar.length > 1 ? satirlar.reduce((a, b) => (b.h.kar > a.h.kar ? b : a)) : null;
 
+  // Kupon ilan fiyatını değiştirmez; kaydedilen teklif fiyatına girmez (K-77).
+  const ilanFiyati = (fiyat: number) => Math.round(indirimUygula(fiyat, katmanlar.filter((k) => k.tur === "yuzde")).musteri * 100) / 100;
   const kaydet = (s: (typeof satirlar)[number]) =>
     baslat(async () => {
       const barkodlar = urun ? [urun.varyantlar[olcu.id].barkod] : urunler.flatMap((u) => u.varyantlar[olcu.id]?.barkod ?? []);
       setMesaj(await promosyonKaydet({
         tur: "teklif", ad: `${urun?.model ?? "Bütün tasarımlar"} ${olcu.yukseklik} × ${olcu.en}: ${para(s.fiyat)} TL, komisyon ${yuzde(s.komisyon)}`, baslangic: yazi.baslangic, bitis: yazi.bitis, katman: null,
-        ayrinti: { bitisSaati: yazi.bitisSaati, komisyon: s.komisyon }, urunler: barkodlar.map((barkod) => ({ barkod, fiyat: s.fiyat, musteri: Math.round(s.h.musteri * 100) / 100 })),
+        ayrinti: { bitisSaati: yazi.bitisSaati, komisyon: s.komisyon }, urunler: barkodlar.map((barkod) => ({ barkod, fiyat: s.fiyat, musteri: ilanFiyati(s.fiyat) })),
       }));
     });
 
