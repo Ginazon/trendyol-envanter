@@ -13,6 +13,7 @@ Trendyol'daki kanvas tablo işini tek bir web uygulamasından yürütmek. Önem 
 3. **Ölçü bazında fiyat:** Fiyatları ölçüye göre yönetip bütün tasarımlara tek Excel'le uygulamak.
 4. **Doğru kâr:** Kargo tarifesi, komisyon ve vergilerle gerçek kârı görmek; kâr hedefinin altına düşenleri yakalamak.
 5. **Kampanya kontrolü:** Trendyol tekliflerinin ve kuponların kâr mı zarar mı ettiğini, indirimin yasal kurala uyup uymadığını hızla görmek.
+6. **Tanıtım:** Tabloların hikâyesini Instagram'da düzenli anlatıp Trendyol mağazasına ziyaretçi getirmek (K-78).
 
 ## Kapsam dışı (yapılmayacaklar)
 
@@ -24,6 +25,7 @@ Trendyol'daki kanvas tablo işini tek bir web uygulamasından yürütmek. Önem 
 - Gerçek stok sayımı. Stok sanaldır, üretim siparişe göre birkaç saatte yapılır.
 - Çok kullanıcı ve yetki yönetimi. Tek kullanıcı vardır.
 - Diğer pazaryerleri.
+- TikTok ve Pinterest paylaşımı (K-78).
 - Maliyetin otomatik hesaplanması. Maliyetler ölçü başına elle girilir.
 - Kampanya bitince fiyatı eski haline döndürme. Trendyol bunu kendisi yapıyor (K-20).
 
@@ -171,6 +173,16 @@ Satış fiyatı **P** (KDV dahil), KDV %20, komisyon oranı **c**, iade oranı *
 **Bitti ölçütü:** Yeni ürünlerin satıldığı bir ayın sipariş ve reklam raporları yüklenmiş, bir siparişin kârı hakediş detayıyla karşılaştırılmış, reklam payı fiyat hesabına yazılmış.
 
 > Durum (31.12.2026): Yazıldı; yeni ürün satışı bekleniyor. Doğrulanacak: reklam harcamasının KDV dahil olup olmadığı (şimdilik tamamı gider sayılır), "Tazmin" bedelinin satıcıya ödendiği.
+
+### Aşama 8 — Instagram tanıtımı (K-78, sonradan eklendi)
+- **8a Deneme videosu:** The Embrace için bir video: dikey, 60-90 saniye, detaylara yakınlaşma, Türkçe seslendirme, altyazı, müzik, sonda profile çağrı. Kullanıcı beğenmeden 8b'ye geçilmez.
+- **8b Video ekranı:** Ürün seçilir. Eser hakkında güvenilir bilgi varsa kaynağıyla anlatım, yoksa tablonun konusundan masal yazılır. Kullanıcı metni onaylar, detayları seçer, video tarayıcıda hazırlanır.
+- **8c Kolaj:** Ürün görsellerinden kaydırmalı gönderi ve açıklama metni.
+- **8d Otomatik paylaşım:** Onaylanan gönderi Meta'nın resmî Instagram bağlantısıyla seçilen saatte paylaşılır.
+
+**Bitti ölçütü:** 3 tablonun videosu panelde hazırlanmış, onaylanmış ve Instagram'da kendiliğinden paylaşılmış.
+
+> Durum (02.01.2027): 8a bitti; The Embrace'in iki sürümünü kullanıcı onayladı (konuşma sırasında müzik kısık). 8b yazılıyor.
 
 ## Değişiklik kuralı
 
