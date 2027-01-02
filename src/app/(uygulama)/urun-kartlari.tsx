@@ -7,9 +7,10 @@ import { para } from "@/lib/sayi";
 import { OnayDugmesi } from "./urunler/onay";
 import { bitisYaz, tarihYaz } from "./kampanya/ortak";
 
+export type OlcuFiyati = { olcu: string; normal: number; satis: number; kuponlu: number | null };
 export type Kart = {
   model: string; ad: string; gorsel: string | null; link: string | null; durum: "yayinda" | "onay" | "taslak";
-  olcu: number; enAz: number | null; enCok: number | null; biten: number; etiketler: Etiket[]; dinlenme: string | null;
+  olcu: number; fiyatlar: OlcuFiyati[]; biten: number; etiketler: Etiket[]; dinlenme: string | null;
 };
 
 const suren = (k: Kart, kupon: boolean) => k.etiketler.some((e) => e.basladi && (e.tur === "kupon") === kupon);
@@ -23,6 +24,36 @@ const suzgecler: [string, (k: Kart) => boolean][] = [
   ["Taslak", (k) => k.durum === "taslak"],
   ["Stoğu biten", (k) => k.biten > 0],
 ];
+const aralik = (n: number[]) => {
+  const [az, cok] = [Math.min(...n), Math.max(...n)];
+  return az === cok ? `${para(az)} TL` : `${para(az)} – ${para(cok)} TL`;
+};
+
+function Fiyatlar({ fiyatlar, olcu, yayinda }: { fiyatlar: OlcuFiyati[]; olcu: number; yayinda: boolean }) {
+  if (!fiyatlar.length) return <p>Fiyat yok<span className="block text-stone-500">{olcu} ölçü</span></p>;
+  const indirimli = fiyatlar.some((f) => f.satis < f.normal);
+  const kuponlu = fiyatlar.flatMap((f) => (f.kuponlu === null ? [] : [f.kuponlu]));
+  return (
+    <div>
+      <p className="text-stone-500">{yayinda ? "Şu anki satış fiyatı" : "Satış fiyatı"}</p>
+      <p className={`font-medium ${indirimli ? "text-orange-800" : ""}`}>{aralik(fiyatlar.map((f) => f.satis))}</p>
+      {indirimli && <p className="text-stone-500 line-through">{aralik(fiyatlar.map((f) => f.normal))}</p>}
+      {kuponlu.length > 0 && <p className="text-violet-900">Kuponla {aralik(kuponlu)}</p>}
+      <details className="mt-1">
+        <summary className="cursor-pointer text-stone-600">{olcu} ölçü</summary>
+        <ul className="mt-1 divide-y divide-stone-100">
+          {fiyatlar.map((f) => (
+            <li key={f.olcu} className="py-1">
+              <span className="flex flex-wrap justify-between gap-x-2"><span>{f.olcu}</span><span>{f.satis < f.normal && <s className="mr-1 text-stone-500">{para(f.normal)}</s>}{para(f.satis)}</span></span>
+              {f.kuponlu !== null && <span className="block text-right text-violet-900">kuponla {para(f.kuponlu)}</span>}
+            </li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  );
+}
+
 const sticker = "rounded px-1.5 py-0.5 text-xs font-medium";
 const kucuk = (s: string) => s.toLocaleLowerCase("tr-TR");
 
@@ -55,7 +86,7 @@ export function UrunKartlari({ kartlar }: { kartlar: Kart[] }) {
                 <p className="font-medium break-words">{k.model}</p>
                 <p className="line-clamp-2 text-stone-500" title={k.ad}>{k.ad}</p>
               </div>
-              <p>{k.enAz === null ? "Fiyat yok" : k.enAz === k.enCok ? `${para(k.enAz)} TL` : `${para(k.enAz)} – ${para(k.enCok)} TL`}<span className="block text-stone-500">{k.olcu} ölçü</span></p>
+              <Fiyatlar fiyatlar={k.fiyatlar} olcu={k.olcu} yayinda={k.durum === "yayinda"} />
               <div className="flex flex-wrap gap-1">
                 {k.durum === "onay" && <span className={`${sticker} bg-sky-100 text-sky-900`}>Onay bekliyor</span>}
                 {k.durum === "taslak" && <span className={`${sticker} bg-stone-200 text-stone-800`}>Taslak</span>}

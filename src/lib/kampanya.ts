@@ -127,6 +127,19 @@ export function indirimDurumu(barkodlar: string[], promosyonlar: Promosyon[], si
   return { etiketler, dinlenme: temiz };
 }
 
+/**
+ * Tek ürün alan müşterinin şu an ödeyeceği fiyat (K-76). satis: süren kampanya ve teklifle, yoksa normal fiyat.
+ * kuponlu: en çok indiren kuponla; kupon yoksa veya fiyat alt limite ulaşmıyorsa null.
+ */
+export function guncelFiyat(barkod: string, fiyat: number, promosyonlar: Promosyon[], simdi: string): { satis: number; kuponlu: number | null } {
+  const suren = promosyonlar.filter((p) => p.karar === "katildi" && p.baslangic <= simdi.slice(0, 10) && !bittiMi(p, simdi));
+  const satis = Math.min(fiyat, ...suren.filter((p) => p.tur !== "kupon").flatMap((p) => p.urunler.filter((u) => u.barkod === barkod).map((u) => u.musteri)));
+  const kuponlu = suren
+    .filter((p) => p.tur === "kupon" && p.katman && p.katman.altLimit <= satis && !kapsamBelirsiz(p) && (!p.urunler.length || p.urunler.some((u) => u.barkod === barkod)))
+    .map((p) => Math.round(indirimUygula(satis, [p.katman!]).musteri * 100) / 100);
+  return { satis, kuponlu: kuponlu.length ? Math.min(...kuponlu) : null };
+}
+
 type Binen = Pick<Promosyon, "tur" | "ad" | "katman">;
 /** Aynı türden tek indirim, farklı türler birlikte uygulanır: sepet kampanyası, Plus kampanyası, kupon. En pahalı bileşim döner. */
 export function enKotuKatmanlar(fiyat: number, binenler: Binen[]): Katman[] {

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { satisFiyati } from "@/lib/fiyat";
-import { bittiMi, indirimDurumu, kapsamBelirsiz, type Promosyon, temizTarih } from "@/lib/kampanya";
+import { bittiMi, guncelFiyat, indirimDurumu, kapsamBelirsiz, type Promosyon, temizTarih } from "@/lib/kampanya";
 import { PROMOSYON_ALANLARI, simdiAl } from "@/lib/kampanya-verisi";
 import { kuponAdi } from "@/lib/kupon";
+import { yonlu } from "@/lib/mockup/yerlesim";
 import { oturumZorunlu } from "@/lib/oturum";
 import { zaman } from "@/lib/sayi";
 import { indirilmeleriAl } from "@/lib/trendyol/sablon";
@@ -11,8 +12,8 @@ import { KarUyarilari } from "./kar-uyarilari";
 import { type Kart, UrunKartlari } from "./urun-kartlari";
 
 type Satir = {
-  model_kodu: string; ad: string; durum: string; olusturma: string; gorseller: string[];
-  varyantlar: { barkod: string; istisna_fiyat: number | null; trendyol_fiyat: number | null; trendyol_stok: number | null; trendyol_link: string | null; olcu: { fiyat: number | null } | null }[];
+  model_kodu: string; ad: string; durum: string; dikey: boolean | null; olusturma: string; gorseller: string[];
+  varyantlar: { barkod: string; boyut: string | null; istisna_fiyat: number | null; trendyol_fiyat: number | null; trendyol_stok: number | null; trendyol_link: string | null; olcu: { yukseklik: number; en: number; fiyat: number | null } | null }[];
 };
 const GUN = 86_400_000;
 /** Trendyol bilgisi bundan eskiyse hatırlatılır. */
@@ -22,7 +23,7 @@ const YAKIN_GUN = 2;
 export default async function Ozet() {
   const { supabase } = await oturumZorunlu();
   const [tasarimlar, beklemede, olculer, promosyon, aktarma, fiyatDosyasi, gorev, gecmis, indirildi] = await Promise.all([
-    supabase.from("tasarimlar").select("model_kodu, ad, durum, olusturma, gorseller, varyantlar(barkod, istisna_fiyat, trendyol_fiyat, trendyol_stok, trendyol_link, olcu:olculer(fiyat))").neq("durum", "beklemede").order("olusturma", { ascending: false }),
+    supabase.from("tasarimlar").select("model_kodu, ad, durum, dikey, olusturma, gorseller, varyantlar(barkod, boyut, istisna_fiyat, trendyol_fiyat, trendyol_stok, trendyol_link, olcu:olculer(yukseklik, en, fiyat))").neq("durum", "beklemede").order("olusturma", { ascending: false }),
     supabase.from("tasarimlar").select("id", { count: "exact", head: true }).eq("durum", "beklemede"),
     supabase.from("olculer").select("id", { count: "exact", head: true }),
     supabase.from("promosyonlar").select(PROMOSYON_ALANLARI).order("baslangic", { ascending: false }).limit(500),
@@ -39,13 +40,17 @@ export default async function Ozet() {
 
   const kartlar = ((tasarimlar.data ?? []) as unknown as Satir[]).map((t): Kart => {
     const durum = t.durum !== "taslak" ? "yayinda" : indirildi?.(t) ? "onay" : "taslak";
-    const fiyatlar = t.varyantlar.map((v) => (durum === "yayinda" ? v.trendyol_fiyat : null) ?? satisFiyati(v)).filter((f) => f !== null);
+    const fiyatlar = t.varyantlar.flatMap((v) => {
+      const normal = (durum === "yayinda" ? v.trendyol_fiyat : null) ?? satisFiyati(v);
+      const o = v.olcu && yonlu(v.olcu, t.dikey);
+      const guncel = normal === null ? null : durum === "yayinda" ? guncelFiyat(v.barkod, normal, promosyonlar, simdi) : { satis: normal, kuponlu: null };
+      return normal === null || !guncel ? [] : [{ olcu: o ? `${o.yukseklik} × ${o.en}` : (v.boyut ?? v.barkod), normal, ...guncel }];
+    }).toSorted((a, b) => a.normal - b.normal);
     return {
       model: t.model_kodu, ad: t.ad, durum, olcu: t.varyantlar.length,
       gorsel: t.gorseller.find(Boolean) ?? null,
       link: durum === "yayinda" ? (t.varyantlar.find((v) => v.trendyol_link?.startsWith("https://"))?.trendyol_link ?? null) : null,
-      enAz: fiyatlar.length ? Math.min(...fiyatlar) : null,
-      enCok: fiyatlar.length ? Math.max(...fiyatlar) : null,
+      fiyatlar,
       biten: durum === "yayinda" ? t.varyantlar.filter((v) => v.trendyol_stok === 0).length : 0,
       ...(durum === "yayinda" ? indirimDurumu(t.varyantlar.map((v) => v.barkod), promosyonlar, simdi) : { etiketler: [], dinlenme: null }),
     };

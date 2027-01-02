@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { karHesapla, varsayilanAyar } from "./fiyat.ts";
-import { bitisCoz, bittiMi, enKotuKatmanlar, indirimDurumu, indirimUygula, kampanyaAdiOku, type Promosyon, referansFiyat, teklifHesapla, temizTarih, yasalReferans } from "./kampanya.ts";
+import { bitisCoz, bittiMi, enKotuKatmanlar, guncelFiyat, indirimDurumu, indirimUygula, kampanyaAdiOku, type Promosyon, referansFiyat, teklifHesapla, temizTarih, yasalReferans } from "./kampanya.ts";
 
 const ayar = { ...varsayilanAyar, hizmet: 12, hedef: 60, asgari: 30 };
 const gider = { maliyet: 400, kargo: 100, komisyon: 20 };
@@ -109,4 +109,16 @@ test("ürünün etiketleri yalnızca katılınan ve bitmemiş indirimlerden geli
   const kupon = kampanya({ id: "2", tur: "kupon", ad: "Kupon", urunler: [] });
   assert.equal(bak([kupon], "2027-01-05T10:00").etiketler[0].barkod, 2);
   assert.deepEqual(bak([{ ...kupon, ayrinti: { kapsam: "Belirli Ürünler" } }], "2027-01-05T10:00").etiketler, []);
+});
+
+test("güncel fiyat süren kampanyadan gelir, kupon ayrı verilir", () => {
+  const simdi = "2027-01-05T10:00";
+  const kupon = (x: Partial<Promosyon> = {}) => kampanya({ id: "2", tur: "kupon", ad: "Kupon", katman: tl(50, 800), urunler: [], ...x });
+  assert.deepEqual(guncelFiyat("A", 1000, [kampanya({})], simdi), { satis: 900, kuponlu: null });
+  assert.deepEqual(guncelFiyat("B", 1000, [kampanya({})], simdi), { satis: 1000, kuponlu: null });
+  assert.deepEqual(guncelFiyat("A", 1000, [kampanya({}), kupon()], simdi), { satis: 900, kuponlu: 850 });
+  // Alt limite ulaşmayan ölçüde, başlamamış, bitmiş veya katılınmamış kayıtta fiyat değişmez.
+  assert.deepEqual(guncelFiyat("B", 700, [kupon()], simdi), { satis: 700, kuponlu: null });
+  for (const p of [kampanya({ karar: "bekliyor" }), kampanya({ baslangic: "2027-01-06" }), kampanya({ bitis: "2027-01-04" })])
+    assert.equal(guncelFiyat("A", 1000, [p], simdi).satis, 1000);
 });
