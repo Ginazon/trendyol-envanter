@@ -182,7 +182,7 @@ Satış fiyatı **P** (KDV dahil), KDV %20, komisyon oranı **c**, iade oranı *
 
 **Bitti ölçütü:** 3 tablonun videosu panelde hazırlanmış, onaylanmış ve Instagram'da kendiliğinden paylaşılmış.
 
-> Durum (02.01.2027): 8a bitti; The Embrace'in iki sürümünü kullanıcı onayladı (konuşma sırasında müzik kısık). 8b yazılıyor.
+> Durum (02.01.2027): 8a bitti; The Embrace'in iki sürümünü kullanıcı onayladı (konuşma sırasında müzik kısık). 8b yazıldı ve denendi; kullanıcının panelde hazırlayacağı ilk video bekleniyor.
 
 ## Değişiklik kuralı
 

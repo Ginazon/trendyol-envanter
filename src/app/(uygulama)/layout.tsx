@@ -12,6 +12,7 @@ const sayfalar = [
   ["/kampanya", "Kampanya"],
   ["/karlilik", "Kârlılık"],
   ["/mockup", "Mockup"],
+  ["/video", "Instagram"],
   ["/linkler", "Görsel linkleri"],
   ["/ice-aktar", "İçe aktar"],
   ["/ayarlar", "Ayarlar"],
