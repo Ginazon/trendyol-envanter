@@ -177,12 +177,14 @@ Satış fiyatı **P** (KDV dahil), KDV %20, komisyon oranı **c**, iade oranı *
 ### Aşama 8 — Instagram tanıtımı (K-78, sonradan eklendi)
 - **8a Deneme videosu:** The Embrace için bir video: dikey, 60-90 saniye, detaylara yakınlaşma, Türkçe seslendirme, altyazı, müzik, sonda profile çağrı. Kullanıcı beğenmeden 8b'ye geçilmez.
 - **8b Video ekranı:** Ürün seçilir. Eser hakkında güvenilir bilgi varsa kaynağıyla anlatım, yoksa tablonun konusundan masal yazılır. Kullanıcı metni onaylar, detayları seçer, video tarayıcıda hazırlanır.
-- **8c Kolaj:** Ürün görsellerinden kaydırmalı gönderi ve açıklama metni.
-- **8d Otomatik paylaşım:** Onaylanan gönderi Meta'nın resmî Instagram bağlantısıyla seçilen saatte paylaşılır.
+- **8c Kaydırmalı gönderi:** Onaylanan anlatımdan kapak, detay ve oda sayfaları; 1080 × 1350 JPG ve açıklama metni.
+- **8d Otomatik paylaşım:** Onaylanan video, kaydırmalı gönderi ve hikâye sıraya girer; Meta'nın resmî Instagram bağlantısıyla bilgisayar kapalıyken de paylaşılır. Başlangıçta günde 1 gönderi ve 1 hikâye; saat ve sürüm değişir, aynı tablo arka arkaya gelmez.
+- **8e Ürünle birlikte hazırlama:** Yeni ürün oluşturulurken başlık ve açıklamayla birlikte video ve gönderi metinleri de yazılır; tek onaydan sonra hazırlanıp sıraya girer. Elle hazırlama ekranı kalır.
+- **8f Sonuçlar ve iyileştirme:** İzlenme, izleme süresi, ilk saniyelerde geçme, kaydetme ve paylaşma günlük çekilir. İyi giden saat, tarz ve açılış daha sık seçilir. Yeterli paylaşım birikmeden sonuç çıkarılmaz; satışla bağ kurulamaz.
 
 **Bitti ölçütü:** 3 tablonun videosu panelde hazırlanmış, onaylanmış ve Instagram'da kendiliğinden paylaşılmış.
 
-> Durum (02.01.2027): 8a bitti; The Embrace'in iki sürümünü kullanıcı onayladı (konuşma sırasında müzik kısık). 8b yazıldı ve denendi; kullanıcının panelde hazırlayacağı ilk video bekleniyor.
+> Durum (02.01.2027): 8a bitti; The Embrace'in iki sürümünü kullanıcı onayladı (konuşma sırasında müzik kısık). 8b yazıldı ve denendi; canlıda; kullanıcının panelde hazırlayacağı ilk video bekleniyor. 8c yazıldı ve denendi.
 
 ## Değişiklik kuralı
 

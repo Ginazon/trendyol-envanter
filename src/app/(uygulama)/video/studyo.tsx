@@ -5,6 +5,7 @@ import { gonder } from "@/lib/indir";
 import { kucult, urldenGorsel } from "@/lib/mockup/ciz";
 import { type Resim, resimAc } from "@/lib/video/ciz";
 import { BILINMIYOR, type Kaynak, type Senaryo, type Tarz, TARZLAR } from "@/lib/video/senaryo";
+import { Kolaj } from "./kolaj";
 import { Surum } from "./surum";
 
 type Urun = { model: string; ad: string; gorseller: string[] };
@@ -191,7 +192,8 @@ export function VideoStudyosu({ urunler, marka, hazir }: { urunler: Urun[]; mark
             const senaryo = taslak.senaryolar[t];
             return (
               <div key={`${model}-${t}`} role="tabpanel" hidden={secili !== t} className="mt-4">
-                {senaryo ? <Surum tarz={t} model={model} marka={marka} resim={resim} resimUrl={resim.url} odalar={odalar} senaryo={senaryo} gorunur={secili === t} degistir={(s) => taslakYaz({ ...taslak, senaryolar: { ...taslak.senaryolar, [t]: s } })} yenidenYaz={() => yazdir([t])} mesgul={durum !== null} />
+                {senaryo ? <><Surum tarz={t} model={model} marka={marka} resim={resim} resimUrl={resim.url} odalar={odalar} senaryo={senaryo} gorunur={secili === t} degistir={(s) => taslakYaz({ ...taslak, senaryolar: { ...taslak.senaryolar, [t]: s } })} yenidenYaz={() => yazdir([t])} mesgul={durum !== null} />
+                  <Kolaj tarz={t} model={model} marka={marka} resim={resim} odalar={odalar} senaryo={senaryo} gorunur={secili === t} /></>
                   : <button disabled={durum !== null} onClick={() => yazdir([t])} className="rounded-md border border-stone-300 px-3 py-2 font-medium hover:bg-stone-100">Bu anlatımı yaz</button>}
               </div>
             );

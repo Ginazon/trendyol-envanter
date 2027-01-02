@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BOY, butun, duraklar, EN, kamera, odakla, sinirla } from "./kamera.ts";
+import { bolumOner, cevrele, EN_COK_SAYFA, parca, satirla, sigar, sayfalar } from "./kolaj.ts";
 import { altyazi, altyaziBol, arastirmaIstemi, KAPANIS, type Senaryo, senaryoIstemi, senaryoOku, senaryoUyarilari, sesUcreti, zamanla } from "./senaryo.ts";
 
 const dikey = { en: 3143, boy: 5146 };
@@ -89,4 +90,29 @@ test("resmin çoğunu kaplayan kutu genel bakış sayılır, art arda gelenler f
     assert.equal(new Set(hareket.map((h) => JSON.stringify(h))).size, 3);
     for (const g of hareket[2]) assert.ok(g.x - g.en / 2 >= -0.01 && g.x + g.en / 2 <= r.en + 0.01);
   }
+});
+
+test("kaydırmalı gönderi: bölüm önerisi, sayfa sınırı, oda yoksa kapanış", () => {
+  const b = (metin: string, odak: boolean, etiket = "") => ({ metin: metin.padEnd(30, "."), etiket, odaklar: odak ? [{ kutu: [100, 100, 200, 200] as [number, number, number, number], isaretli: true }] : [] });
+  const s: Senaryo = { ...senaryoOku(ham())!, bolumler: [b("Kanca", true), b("Bütün", false), b("Genel", false), b("A", true), { ...b("x", true), metin: "Bir de balık." }, b("B", true), b("Yorum", false, "YORUMLARA YAZIN")] };
+  assert.deepEqual(bolumOner(s), [1, 3, 5]);
+  assert.deepEqual(bolumOner({ ...s, tur: "masal" }), [1, 2, 3, 5]);
+  const cok = sayfalar([1, 2, 3, 4, 5, 6, 7, 8, 9], 3);
+  assert.equal(cok.length, EN_COK_SAYFA);
+  assert.deepEqual(cok.slice(-3), [{ tur: "oda", no: 0, son: false }, { tur: "oda", no: 1, son: false }, { tur: "oda", no: 2, son: true }]);
+  assert.deepEqual(sayfalar([1], 0).at(-1), { tur: "oda", no: 0, son: true });
+  assert.deepEqual(sayfalar([1], 5).slice(-1), [{ tur: "oda", no: 4, son: true }]);
+});
+
+test("kaydırmalı gönderi: parça resmin içinde ve doğru oranda, kutuyu kapsar", () => {
+  for (const r of [dikey, yatay]) for (const k of [[0, 0, 60, 60], [940, 940, 1000, 1000], [400, 300, 600, 500]] as [number, number, number, number][]) {
+    const p = parca(r, 0.9, k);
+    assert.ok(p.x >= 0 && p.y >= 0 && p.x + p.en <= r.en + 1e-6 && p.y + p.boy <= r.boy + 1e-6);
+    assert.ok(Math.abs(p.en / p.boy - 0.9) < 1e-9);
+    assert.ok(p.x <= (k[1] / 1000) * r.en + 1e-6 && p.x + p.en >= (k[3] / 1000) * r.en - 1e-6 && p.y <= (k[0] / 1000) * r.boy + 1e-6 && p.y + p.boy >= (k[2] / 1000) * r.boy - 1e-6);
+  }
+  assert.deepEqual(cevrele([[10, 20, 30, 40], [5, 25, 35, 30]]), [5, 20, 35, 40]);
+  assert.deepEqual(satirla("bir iki üç dört", (x) => x.length, 7), ["bir iki", "üç dört"]);
+  assert.deepEqual(satirla("aaaa bbbb cccc dd", (x) => x.length, 14), ["aaaa bbbb", "cccc dd"]);
+  assert.deepEqual([sigar(dikey, 0.8, [100, 100, 900, 600]), sigar(dikey, 0.8, [100, 100, 400, 600]), sigar(yatay, 0.8, [100, 0, 400, 900])], [false, true, false]);
 });

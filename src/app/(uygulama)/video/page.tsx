@@ -10,9 +10,9 @@ export default async function Video() {
   ]);
   return (
     <>
-      <h1 className="text-xl font-semibold">Instagram videosu</h1>
+      <h1 className="text-xl font-semibold">Instagram</h1>
       <p className="mt-1 max-w-3xl text-sm text-stone-600">
-        Tablonun büyük resmini seçin; eser araştırılır ve iki farklı anlatım yazılır. Metni kontrol edip onaylayınca seslendirilir, video bu bilgisayarda hazırlanır. Resim ve video sisteme kaydedilmez, videoyu indirmeyi unutmayın.
+        Tablonun büyük resmini seçin; eser araştırılır ve iki farklı anlatım yazılır. Metni kontrol edip onaylayınca seslendirilir, video bu bilgisayarda hazırlanır. Aynı metinden kaydırmalı gönderi de çıkar. Resim, video ve görseller sisteme kaydedilmez, indirmeyi unutmayın.
       </p>
       {tasarimlar.error || !ortam ? (
         <p role="alert" className="mt-4 text-sm text-red-700">Veriler okunamadı, sayfayı yenileyin.</p>

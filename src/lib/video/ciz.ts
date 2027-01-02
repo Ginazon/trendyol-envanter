@@ -1,9 +1,9 @@
 import { BOY, butun, duraklar, EN, GECIS, gecis, type Gorunum, halkaAni, kamera, sinirla, yumusak } from "./kamera.ts";
 import { altyazi, altyaziBol, type Senaryo, type Tarz, TARZLAR, zamanla } from "./senaryo.ts";
 
-const SARI = "#ffd23f";
-const KALIN = '"Segoe UI Black", "Arial Black", sans-serif';
-const DUZ = '"Segoe UI", Arial, sans-serif';
+export const SARI = "#ffd23f";
+export const KALIN = '"Segoe UI Black", "Arial Black", sans-serif';
+export const DUZ = '"Segoe UI", Arial, sans-serif';
 export type Resim = { tam: ImageBitmap; /** Uzaktan bakışta titremesin diye küçültülmüş kopya. */ yari: ImageBitmap; zemin: HTMLCanvasElement };
 
 /** Çok büyük dosya bellekte küçültülür; 1080 piksellik videoda fark etmez. */
@@ -29,7 +29,7 @@ function belir(t: number, bas: number, sure = 0.35) {
   return x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
 }
 
-function yazi(c: CanvasRenderingContext2D, metin: string, kalinlik: string, aile: string, boyut: number, x: number, y: number, renk: string, enCok: number) {
+export function yazi(c: CanvasRenderingContext2D, metin: string, kalinlik: string, aile: string, boyut: number, x: number, y: number, renk: string, enCok: number) {
   c.font = `${kalinlik} ${boyut}px ${aile}`;
   const en = c.measureText(metin).width;
   if (en > enCok) c.font = `${kalinlik} ${Math.floor((boyut * enCok) / en)}px ${aile}`;
@@ -41,7 +41,7 @@ function yazi(c: CanvasRenderingContext2D, metin: string, kalinlik: string, aile
 }
 
 /** Fiyat etiketi biçiminde karton. */
-function karton(c: CanvasRenderingContext2D, en: number, boy: number, renk: string) {
+export function karton(c: CanvasRenderingContext2D, en: number, boy: number, renk: string) {
   const [x, y, kose] = [-en / 2, -boy / 2, Math.min(64, boy / 2 - 8)];
   c.save();
   c.shadowColor = "rgba(0,0,0,.45)";
