@@ -106,7 +106,7 @@ export function Katilim({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar:
         <label className="block font-medium">Kampanya dosyası (coklu-kampanya….xlsx)
           <input type="file" accept=".xlsx" disabled={bekliyor} className="mt-1 block font-normal" onChange={(e) => sec(e.currentTarget.files?.[0] ?? null)} />
         </label>
-        {icerik && <p className="mt-3 text-stone-600">{durumlar.length} kampanya, {satirlar.length} kanvas ürün. Dosyadaki diğer {icerik.satirlar.length - satirlar.length} ürüne dokunulmaz.</p>}
+        {icerik && <p className="mt-3 text-stone-600">{durumlar.length} kampanya, sistemdeki kanvaslardan {satirlar.length} satır. Dosyadaki diğer {icerik.satirlar.length - satirlar.length} ürün eski ürünlerinizdir, onlara dokunulmaz.</p>}
         {bekliyor && <p className="mt-3 text-stone-500">Çalışıyor…</p>}
       </div>
       {durumlar.length > 0 && icerik && durumlar.map((d, i) => {
@@ -119,9 +119,15 @@ export function Katilim({ ayar, olculer, urunler, promosyonlar, bugun }: { ayar:
         });
         const karli = karliHepsi.filter((s) => !dinleniyor(hesaplar.get(s.barkod) ?? null));
         const n = secilenler(d).length;
+        const digerUygun = icerik.satirlar.filter((s) => s.teklifler[i].uygun).length - uygunlar.length;
         return (
-          <details key={d.id} open={uygunlar.length > 0} className="rounded-md border border-stone-200 bg-white p-4" onKeyDown={sonrakiKutu}>
+          <details key={d.id} open className="rounded-md border border-stone-200 bg-white p-4" onKeyDown={sonrakiKutu}>
             <summary className="cursor-pointer"><span className="font-medium">{d.ad}</span> <span className="text-stone-500">· No {d.id} · {uygunlar.length ? `${uygunlar.length} kanvas ürün girebilir, ${n} seçili` : "kanvas ürünlerin hiçbiri uygun değil"}</span></summary>
+            {!uygunlar.length && (
+              <p className="mt-3 max-w-3xl text-stone-600">
+                Trendyol bu kampanyada {digerUygun} ürünü uygun görüyor; hepsi sistemde olmayan eski ürünler. Kanvaslarınız {satirlar.length ? "dosyada \"Uygun değil\" olarak işaretli" : "dosyada hiç yok"}. Kampanyanın katılım koşuluna ve fiyat kuralına Trendyol ekranından bakın. Trendyol birden çok dosya indirdiyse (part_2 gibi) onları da deneyin.
+              </p>
+            )}
             {uygunlar.length > 0 && (
               <div className="mt-3 space-y-3">
                 <p className="text-stone-600">İndirim kampanya adından okundu; Trendyol&apos;daki koşulla karşılaştırın. Tarihler dosyada yok, kampanya ekranından yazın.</p>
